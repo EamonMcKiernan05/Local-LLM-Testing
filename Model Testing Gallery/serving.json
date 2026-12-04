@@ -41,6 +41,13 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "DeepSeek API"
  },
+ "deepseek-v4-1-flash-big-ben-at-westminster": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "DeepSeek API"
+ },
  "deepseek-v4-1-flash-bronze-grass-at-crane-lake": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -55,7 +62,28 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "DeepSeek API"
  },
+ "deepseek-v4-1-flash-christ-the-redeemer": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "DeepSeek API"
+ },
+ "deepseek-v4-1-flash-christ-the-redeemer-v1": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "DeepSeek API"
+ },
  "deepseek-v4-1-flash-coffee-tree-island": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "DeepSeek API"
+ },
+ "deepseek-v4-1-flash-eiffel-tower-champ-de-mars": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "deepseek-flash",
@@ -582,6 +610,13 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Maya"
  },
+ "inkling-2-mini-the-big-ben": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "inkling-2-mini",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "Maya"
+ },
  "inkling-2-mini-the-blossom-frost-pocket": {
   "harness": "DeepSeek Harness",
   "kind": "local",
@@ -610,11 +645,25 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Maya"
  },
+ "inkling-2-mini-the-christ-the-redeemer": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "inkling-2-mini",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "Maya"
+ },
  "inkling-2-mini-the-croft": {
   "harness": "DeepSeek Harness",
   "kind": "local",
   "model": "inkling-2-mini",
   "note": "Session captured from the harness. Maya M is the local llama.cpp engine serving this model, not a harness; the model id is as configured there and is not checked against the vendor's own list.",
+  "provider": "Maya"
+ },
+ "inkling-2-mini-the-eiffel-tower": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "inkling-2-mini",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Maya"
  },
  "inkling-2-mini-the-ford": {
@@ -715,6 +764,20 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Maya"
  },
+ "minimax-m4-christ-the-redeemer": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-index": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
  "qwen-4-max-029-floating-classroom": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -783,6 +846,13 @@
   "provider": "Qwen token plan"
  },
  "qwen-4-max-daisybank-skipping-rope": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "qwen4-max",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
+ "qwen-4-max-eiffel-tower": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "qwen4-max",
@@ -1171,6 +1241,13 @@
   "model": "qwen4-max-preview",
   "note": "Session captured from the harness. The model id is as configured there and is not checked against the vendor's own list.",
   "provider": "Qwen token plan"
+ },
+ "step-5-the-eiffel-tower-paris-in-miniature": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Step 5",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "Step Plan"
  },
  "step-5-the-pagoda-sky-temple": {
   "harness": "DeepSeek Harness",
