@@ -342,6 +342,13 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "GLM Coding Plan"
  },
+ "glm-5-4-sydney-opera-house": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "GLM-5.4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "GLM Coding Plan"
+ },
  "glm-5-4-taj-mahal": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -827,6 +834,13 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "MiniMax M Plan"
  },
+ "minimax-m4-colosseum": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
  "minimax-m4-index": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -1217,6 +1231,13 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Qwen token plan"
  },
+ "qwen-4-max-sydney-opera-house": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "qwen4-max",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
  "qwen-4-max-taj-mahal": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -1535,5 +1556,19 @@
   "model": "Step 5",
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Step Plan"
+ },
+ "tinsel-alpha-pagoda": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "stealth/tinsel-alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-sydney-opera-house": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "stealth/tinsel-alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
  }
 }
