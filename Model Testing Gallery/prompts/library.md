@@ -1,0 +1,111 @@
+# Library
+
+Create one complete, self-contained HTML file rendering **Library** as a photorealistic, real-time 3D miniature in daylight. Open on the fixed composition described below. Build the entire scene in code. Use the suggested dimensions as modelling targets and keep proportions, material scale and clearances consistent from every angle.
+
+## Furnish the scene
+
+Build a reading room in the middle of a working library. The green repair lamp anchors a view from a heavily loaded returns trolley to a card catalogue and a wall of books. Through an open arch, a smaller children's bay makes the room feel like part of a building.
+
+Build all six groups below as part of the miniature. In the fixed opening shot, show the first five in overlapping foreground, middle-distance and background layers. Give each a recognisable silhouette. Use the last group to furnish the reverse side seen during the orbit. Place the dominant subject and the largest piece in each group before adding material effects. Have every group in place on the first fully rendered frame. Keep the named fittings, stock and loose objects physically present when seen from the side. If the build budget gets tight, simplify repeated meshes and instance stock while retaining the different silhouettes and occupied surfaces.
+
+- **Returns corner.** Place a double-sided trolley of returned books, a separate bin for oversized atlases, a wire basket of reservation slips, a brass bookend shaped as a ramp, and a clothbound volume lying open on the lower trolley shelf. Put thick atlases low and tilt the upper books against the bookend. Leave the wheel forks and a strip of sunlit parquet visible under the load.
+
+- **Repair worktop.** Include a compact cast-iron book press, a spool of linen binding thread, a fan of marbled endpaper samples, a paste brush resting across a dry saucer, and a pair of board-cutting weights. Set the press beyond the moving book, with its crossbar showing above the stack. Put an endpaper offcut beside the open sheet so the repair has a visible history.
+
+- **Catalogue wall.** Model a bank of oak card drawers, a shallow pull-out writing slide, a tethered pencil in a socket, two bound accession registers, and a box of wooden subject dividers. Leave one drawer a third open to expose a row of clipped cards. Carry the grain across the cabinet frame and give each brass pull a real shadow.
+
+- **Reading bay.** Build a glazed periodical stand, a book cradle holding a local map, an upholstered reading chair, a small footstool, and a turned hat stand with one felt hat. Sit the empty chair near the window and keep the footstool tucked beneath its front edge. Let the open map and magazine covers face different parts of the room.
+
+- **Beyond the arch.** Show a low shelf of picture books displayed face-out, a round child's table, two small spindle chairs, a stepped display of handmade book jackets, and a high window with a deep sill. Give the second room a real strip of floor and a shallower scale. Use two muted cover colours that echo the cloth stock at the repair bench.
+
+- **Shelf ends and reverse side.** Include a fitted radiator with a pipe elbow, a rolling ladder rail, a basket of repair-board offcuts, a framed shelf-location plan, and a peg holding a canvas library bag. Anchor the rail to the shelf uprights and loop the bag handles over a solid peg. Let the rear orbit expose shelf ends, drawer backs and the join into the archway.
+
+**Evidence of use.** Seat an adult and child together in the arched children’s bay, with the open picture book supported at the child’s eye level. Keep the pair in quiet daylight behind the main workbench. Use the same marbled stock on a sample fan, offcut and repaired endpaper to tie the librarian's process together. Ground any supporting figures or parked equipment at their actual contact points. Keep additional activity within the original closed loop.
+
+## Fixed camera and composition
+
+Build a small public library reading room in a two-wall corner. Look diagonally between two oak reading tables toward a librarian repairing a book beneath a tall side window. A low return trolley in the foreground, a ladder at the rear and a single green-shaded desk lamp establish three distinct depths.
+
+Use an orthographic view 33° above the floor. Turn the near table toward the viewer just enough to see both the book's top and its fore-edge. Frame the cutaway as one complete miniature. Give exposed floors and walls thickness. Keep the narrow surround outside the built scene. Compose for 16:9 and preserve the full shot when the window is resized.
+
+Plan a 5 × 4 m reading room with wall shelves, two offset tables and a trolley lane wide enough for its wheels. Give the librarian's bench the tall window. Place an empty book-sized space in the nearest shelf bay and leave a protective blotter beneath the book. Set the green enamel lamp far enough aside that the lifted board never strikes its shade.
+
+Keep parallel edges parallel. Fit the orthographic vertical span from the projected bounds of the complete slice at the specified elevation. Save the resulting span, target and camera quaternion as the reset pose. Compose the full 16:9 picture first. On a narrow screen reserve the missing aspect space outside the populated 16:9 composition. Keep the same sightline, contact points and cut edges visible.
+
+Fit the populated footprint close to the opening frame, roughly 82–90% of its limiting dimension at 16:9, with a narrow border outside the set. Hold the prescribed camera angle and the subject’s apparent size. Bring adjacent scenery inward, step down tall foreground props, or place the next bay through a real opening if all the stock initially forces a wider lens. Reserve clear space for the specified action, sightline and paths. Group the perimeter stock at multiple heights. Give storage racks side panels, intermediate shelves and occupied lower levels. Keep daylight strong enough to distinguish their contents. Use instanced meshes and varied profiles for repeated stock while preserving the six distinct groups.
+
+## Geometry, supports and surroundings
+
+Give the shelves adjustable pin holes, books proper boards and recessed page blocks, and the repair bench a cutting mat, cloth tape and a bone folder. Generate shelf runs from seeded combinations of thickness, age and dull cloth colour. Let a few books lean on their neighbours with actual edge contact and leave one book-sized gap near the librarian.
+
+Generate the parquet in board-local coordinates and group the pages into a lightly striated block. Reserve modelled leaves for the exposed endpaper and the first page.
+
+Let a thin cloth hinge bridge the gap between the rigid board and the rounded spine. The endpaper is attached at the hinge and can flex locally. Give shelf boards thickness and sit them directly on their pins. Tilt a few books until their fore-edges rest against neighbours. Add spun shades, wheel forks and a small brake on the trolley.
+
+## Materials and surface detail
+
+Vary cloth weave direction between cover and spine, reveal a little book board at two corners and keep most book titles quiet at this scale. Encode narrow page shadows relative to the book block. Orient parquet grain along individual staves and let the trolley wheel paths dull the floor polish.
+
+Keep shelf spines and the book being repaired at different levels of detail. Build the hero book's boards, page block and cloth joint as distinct silhouettes. On shelf books use a shared board profile with small, seeded thickness variation. Draw gilt rules and blind-stamped lines in the correct book's local coordinates and soften them before they alias. At the trolley and oak tables, run reflected window colour along the polished timber grain and darken it locally beneath the book and lamp foot. Give the printed content a border of its own paper colour in the texture atlas and generate mip levels to protect that border. Use separate edge geometry only where its thickness affects silhouette or shadow.
+
+## Daylight and reflections
+
+Use cool late-morning sky through the high glazing and one clear shaft of sunlight crossing the trolley and the parquet. Carry window-bar shadows up the trolley and back down onto the floor. The lamp can remain unlit, with the bright window reflected in its green enamel.
+
+Arrange one window-bar shadow to cross a trolley upright and continue on the parquet behind. The enamel lamp reflects the window at an angle different from the polished tabletop. Let warm reflected oak light reach the cream endpaper inside the moving cover.
+
+Work in linear light. Give the sun a finite angular size and use the stated openings, roof or outdoor sky to shape the daylight. Where direct sun is specified, let shadow edges sharpen near their caster and widen with distance. Use restrained contact darkening only at real joins. Match the generated outside world in reflections to the direction and colour of the actual daylight. Lock exposure and white balance for the full loop and orbit, then tone-map once for display.
+
+## Motion, contacts and timing
+
+Over 10 seconds the librarian eases one loose cover up, pauses, and lays it back on the blotter. Hinge it at the spine and keep the fingertips on the outer board with a two-joint arm. Keep the opposite hand resting on the book throughout.
+
+Over 10 s hinge the board up to a modest inspection angle, pause, and lower it. Fit the cloth hinge at the physical edge of the spine so the board thickness clears the page block. Keep fingertips on the outer face while the second hand steadies the book. Lower the board until its inner face rests on the pages.
+
+Set the cloth joint a little outside the page block, then test the whole board edge at the first few degrees of rotation. A pivot placed in the middle of the spine will drag the lower cover corner through the pages.
+
+Keep the stiff board rigid, the torn hinge compliant and the page block at rest. A narrow strip of vertices can follow an arc from the fixed spine edge to the moving board, with its attachment rows explicitly pinned to each. Let the endpaper nearest the hinge bow slightly, then decay the deformation toward the fore-edge. At the first and last few degrees of opening the gap under the board is very small. Set the near plane and shadow bias tightly enough to retain that gap without striped depth interference.
+
+Use a single deterministic elapsed-time source. Evaluate the action with u = (elapsed modulo 10) / 10. Bind transforms, deformation, material phase and event timing to that value. Evaluate each pose directly or replay a precomputed periodic solution. Pausing or throttling the tab must not introduce integration drift. At the wrap, match both pose and velocity, including child transforms and shader normals. An endpoint reached at nonzero speed continues into the next frame without an extra hold.
+
+## Three frames to design around
+
+- 0 s — see the cover on the page block and both hands engaged around the bench.
+- 5 s — the elevated board shades the first endpaper and the opposite hand still steadies the book.
+- 10 s — the fore-edge is closed again with its shadow attached and the blotter undisturbed.
+
+## Camera, cinematic mode and controls
+
+On the rear orbit quarter keep a glimpse of the quiet shelf gap and show the librarian's standing or seated support. On the return pass expose the page block end-on. The fixed view should show a clear wedge of air between the board and cream paper at maximum lift.
+
+Start playback immediately in the saved fixed view. Hold the camera perfectly still until a deliberate camera input. **C / Cinematic** starts a slow 360° orbit around the entire miniature, taking exactly 20 seconds, or two 10-second action loops. Use a stable up vector and a camera phase independent of the wrapped action phase. Keep the complete moving envelope in frame. Start the orbit from the current view with smooth easing, and restore the exact saved composition when Cinematic is switched off.
+
+A deliberate drag or scroll enters manual inspection. Orbit about the same subject and clamp zoom before the near plane cuts the foreground. Return to a steady view on release. **Space** pauses or resumes scene and cinematic time together. **R / Reset View** restores time zero, the opening lens, the saved pose and fixed-camera playback. Treat a wall that obscures the back view as a removable cutaway. Fade the obstructing panel while keeping its daylight occlusion stable. Retain the subject geometry, supporting props and their shadows through the fade.
+
+Put small **CINEMATIC** and **RESET VIEW** controls in the lower right, with keyboard equivalents and a discreet “Click for sound” hint. Fade the controls after about ten seconds of inactivity and wake them on pointer movement or keyboard focus. Keep the title in the browser tab and the picture clear of captions. Let only actual buttons consume pointer events.
+
+## Original sound
+
+Score a spare, gentle felt-piano phrase over nearly silent room air. Use filtered noise and a little low cloth friction for the hinge, then a small cushioned contact on closure. The quiet book handling should stay audible beside the music after sound is enabled.
+
+Generate the score, ambience and effects with Web Audio oscillators, filtered seeded noise and shaped gain envelopes. Start or resume the AudioContext on the first click or tap and join the current scene phase. Place local action cues at the part making the sound and use the rendered camera orientation for stereo position. Fit the complete musical phrase into the 10 s action loop using whole bars. Repeat that score twice during each cinematic circuit. Crossfade noise beds at their boundary. Pause or reset the audio transport with the scene, allow a short gain ramp to prevent clicks, and do not create a second set of voices after a reset. Log sound activation and timestamped action cues once per actual event, never once per animation frame.
+
+## Rendered checks
+
+**Opening-frame check.** At thumbnail size distinguish the loaded trolley, book press and open catalogue drawer around the working book. In a full-size still trace the marbled offcut to the new endpaper. Looking through the arch should reveal the little table between shelves, with books on both sides of the opening.
+
+Capture the fixed opening frame with the interface faded, before using zoom or Cinematic. At a 480 × 270 thumbnail, identify the subject and the two supporting shapes named in the check above. At 1280 × 720 verify that at least three specified objects from each of the first five groups can be picked out in that same shot. During the orbit, check all five items in each of the six groups, their contact with the set, and their clearance from the animated subject. If an area reads as bare flooring, a blank wall or a closed box when its furnishings should be visible, re-stage the pieces, open the shelving or improve the daylight, then render and inspect the fixed shot again.
+
+The open face of the cover should progressively shade the cream endpaper. At the final frame the cover must sit flat without sinking into the page block. Preserve enough contrast in the shaded shelf for the individual books to read.
+
+Hold at maximum lift. Follow the fixed spine joint from one end of the cover to the other and check that the endpaper receives a widening shadow. At closure inspect the fore-edge for penetration. Compare a leaning shelf book, lamp reflection and trolley wheel shadow across a full scene loop.
+
+You must test the actual rendered HTML in **local headed Chromium**, using browser MCP or Playwright with a visible browser. Open the file directly from disk. Disable network access before reload and watch for page errors, missing resources, shader compile failures and WebGL errors. Wait for a painted frame. Inspect the composition at 1280 × 720 and at a portrait size such as 390 × 844. Verify the original shot stays still while the subject moves, all important shapes fit, and a foreground control never obscures the action after fading.
+
+Inspect the three reference states above and watch a complete 10 s action cycle. Compare fixed-camera renders at 0 and 10 s under identical conditions, then inspect one frame on either side of the seam to catch a repeated frame, velocity jump or flickering surface. A paused test clock may expose exact times to the browser tools. Run **Cinematic** for its full 20 s circuit, inspect the back quarter and check that it passes the starting azimuth once. Exercise pause/resume, a manual inspection, Cinematic exit and Reset View. After the first click, check event logs against the visible actions and make sure a second click does not start a duplicate soundtrack. Correct visible failures and repeat the affected check. Claim only checks actually observed.
+
+## Single-file HTML delivery
+
+Draw everything in code, including reflections, environment, textures, markings, geometry, light and sound. You may use any rendering library or native browser graphics API, with the complete runtime, shaders, styles and dependencies embedded in the delivered HTML. Generate all visual and audio assets at runtime from code. Exclude CDNs, URL imports, network fetches, downloaded fonts and prebuilt images, HDRIs, models or recordings, including base64 copies. Keep procedurally generated detail repeatable with a fixed seed. Render at antialiased display resolution with a full-window canvas. Keep materials continuous on resize and exclude pixelation, dithering filters, watermarks and postprocessing that obscures the miniature.
+
+Deliver only the complete, offline HTML source beginning with `<!doctype html>` and ending with `</html>`, with zero startup console errors.
