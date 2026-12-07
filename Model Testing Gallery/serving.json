@@ -953,12 +953,26 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous portal"
  },
+ "qwen-4-35b-a3b-rain-bells-of-the-hill-school": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
  "qwen-4-35b-a3b-sky-temple": {
   "harness": "DeepSeek Harness",
   "kind": "local",
   "model": "qwen4-35b-a3b",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Maya"
+ },
+ "qwen-4-35b-a3b-swan-boats-at-the-reed-fair": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
  },
  "qwen-4-35b-a3b-taj-mahal": {
   "harness": "DeepSeek Harness",
@@ -987,6 +1001,20 @@
   "model": "qwen/qwen4-35b-a3b",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous portal"
+ },
+ "qwen-4-35b-a3b-the-flamingos-pink-lagoon": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "qwen-4-35b-a3b-the-lavender-skep-yard": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
  },
  "qwen-4-35b-a3b-the-limekilns-at-reed-cut": {
   "harness": "DeepSeek Harness",
@@ -1557,10 +1585,66 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "Step Plan"
  },
+ "tinsel-alpha-067-swan-boats": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-074-the-flamingos-pink-lagoon": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-colosseum": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-great-wall": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-great-wall-src": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
  "tinsel-alpha-pagoda": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "stealth/tinsel-alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-parthenon": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-rain-bells-hill-school": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-scene": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous Portal"
  },
