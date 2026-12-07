@@ -1,0 +1,111 @@
+# Radio Repair Shop
+
+Create one complete, self-contained HTML file rendering **Radio Repair Shop** as a photorealistic, real-time 3D miniature in daylight. Open on the fixed composition described below. Build the entire scene in code. Use the suggested dimensions as modelling targets and keep proportions, material scale and clearances consistent from every angle.
+
+## Furnish the scene
+
+Make the open shutter reveal a real bench at the end of a crowded service bay. Put a cream oscilloscope to the left of the repairer, the open wood radio and test speaker at the centre, and a wall of parts drawers to the right. Through the shutter, show a strip of pavement under daytime light.
+
+Build all six groups below as part of the miniature. In the fixed opening shot, show the first five in overlapping foreground, middle-distance and background layers. Give each a recognisable silhouette. Use the last group to furnish the reverse side seen during the orbit. Place the dominant subject and the largest piece in each group before adding material effects. Have every group in place on the first fully rendered frame. Keep the named fittings, stock and loose objects physically present when seen from the side. If the build budget gets tight, simplify repeated meshes and instance stock while retaining the different silhouettes and occupied surfaces.
+
+- **Near floor and shutter.** Place a two-tier steel service trolley, a compact floor heater with a grille, a rubber stool mat, a low cable drum, and a cast drain cover outside the shutter. Park the heater and keep its lead against the wall. Put one chassis on the trolley's lower tray and leave a clean walking strip between trolley and repairer's stool.
+
+- **Live test bench.** Include a cream oscilloscope with a drawn trace, a weighted soldering stand with the iron parked, a probe tray with red and black leads, an articulated magnifier, and a wooden service jig holding the radio back. Angle the scope toward the repairer so its trace is visible over the hand. Loop the probe leads into their sockets and preserve a clear view of the cone.
+
+- **Parts wall.** Model a bank of shallow transparent drawers, a rail of screwdrivers with different handles, a rack of long-nose pliers, a small wall clock, and a bracketed green task shade. Fill drawers with distinguishable spools, knobs and terminal strips. Leave the single screwdriver-shaped gap corresponding to the driver on the bench.
+
+- **Stock shelving.** Build two deep shelves of boxed valves, a Bakelite cabinet awaiting repair, a tagged portable radio with its carrying strap, a compartmented crate of speaker cones, and a folded service manual open on a book rest. Set each radio at a different angle and support the cones by their rims. Model the open cabinet cavities so they are visible from the aisle.
+
+- **Outside the shop.** Show a rolled shutter with side runners, a swan-neck exterior lamp, a narrow kerb with a faded edge line, a neighbouring delivery doorway, and a shop-window transom. Extend the floor into actual daylight beyond the threshold. Let the worn kerb, shop frontage and sky contribute distinct shapes to glass reflections.
+
+- **Behind the repair stool.** Include a wall-mounted breaker box, two parallel conduit runs, a hinged reel bracket for mains cable, a shelf of lidded tobacco tins reused for hardware, and a brown coat on a hook. Lead the conduits from cabinet to bench sockets. The reverse view should expose where the spare leads and tins sit relative to the technician's seat.
+
+**Evidence of use.** Clip a handwritten repair ticket to the open radio back. Put its matching numbered tag in one of the drawer handles and leave a spare Bakelite knob in a chipped enamel dish next to the elbow. The repairer faces inward under the task shade with daylight reaching the gear through the raised shutter. Ground any supporting figures or parked equipment at their actual contact points. Keep additional activity within the original closed loop.
+
+## Fixed camera and composition
+
+Look into a small radio repair stall from its open shutter. An elderly repairer at a scarred bench listens to a wood-cased tabletop radio with its back removed. Set the cabinet at an angle so its cloth speaker grille and open rear are both suggested, with a separate exposed test speaker facing the camera.
+
+Use an orthographic view from 31° above the bench, with the test speaker angled toward the lens and the radio case seen slightly end-on. Frame the cutaway as one complete miniature. Give exposed floors and walls thickness. Keep the narrow surround outside the built scene. Compose for 16:9 and preserve the full shot when the window is resized.
+
+Build a one-person repair bench just inside the open shop shutter. Angle the wood-cased receiver so its grille and the open rear can both be understood, then face a separate test speaker toward the opening. Set a small parts tin beside the removed back, keep the pegboard screwdriver outline empty and lead two clipped wires from the test basket to the radio chassis.
+
+Keep parallel edges parallel. Fit the orthographic vertical span from the projected bounds of the complete slice at the specified elevation. Save the resulting span, target and camera quaternion as the reset pose. Compose the full 16:9 picture first. On a narrow screen reserve the missing aspect space outside the populated 16:9 composition. Keep the same sightline, contact points and cut edges visible.
+
+Fit the populated footprint close to the opening frame, roughly 82–90% of its limiting dimension at 16:9, with a narrow border outside the set. Hold the prescribed camera angle and the subject’s apparent size. Bring adjacent scenery inward, step down tall foreground props, or place the next bay through a real opening if all the stock initially forces a wider lens. Reserve clear space for the specified action, sightline and paths. Group the perimeter stock at multiple heights. Give storage racks side panels, intermediate shelves and occupied lower levels. Keep daylight strong enough to distinguish their contents. Use instanced meshes and varied profiles for repeated stock while preserving the six distinct groups.
+
+## Geometry, supports and surroundings
+
+Shape the radio case with veneered curved corners, a recessed tuning scale and a satin dial. Give the test speaker a paper cone, fabric surround, pressed-metal basket and two clips on leads returning to the chassis. Stock the pegboard across several rails with tools grouped by their purpose. Leave the single outline corresponding to the screwdriver on the working bench.
+
+Define the cone as a radial mesh with separate dust cap and surround rings. Apply displacement along the speaker's local axis and recompute normals as the surround flexes.
+
+Build the test cone from concentric rings with a pressed paper diaphragm, central dust cap and compliant surround attached to the fixed basket. Give the grille cloth a weave and a shadow gap to the hidden speaker. Put the volume knob on a short visible shaft. The two test leads should pass behind the chassis and clear the drawer front.
+
+## Materials and surface detail
+
+Curve the veneer grain with the radio's bent plywood corners. Add a little ingrained dust to the shelf below the chassis, expose metal only on the most handled knob edge and reserve sharper reflections for the dial cover. Keep the cone fibres matte, with finer detail on the nearly stationary surround.
+
+Generate fine detail in the material's manufacturing direction. A cloth, furrow, fibre or timber grain follows the local cut, weave or fold, including across a curved edge. Where a strand affects the foreground silhouette, give it geometry or a stable coverage treatment. Inside a distant surface use filtered directional colour and roughness. Fade these representations together over projected feature width and preserve average brightness through the transition. Inspect moving shadows as well as lit detail to catch a high-frequency pattern that still flickers in a downsampled shadow map. Measure the widest nearby strand or weave repeat against its expected screen width. Fade individual coverage smoothly as the feature approaches one pixel and preserve its contribution to the averaged material.
+
+## Daylight and reflections
+
+Use clear late-morning daylight through the shutter to graze the grille and the repairer's cheek. Return warm light from the wood onto the chassis. Treat the dusty shelf as diffuse and the dial cover as polished acrylic with a single narrow reflection.
+
+Aim the shutter light so a small crescent of real basket shadow falls on the cone at rest. The repairer's cheek should catch warm side light while the acrylic tuning cover reflects a long slim band. Expose detail in the open rear without drawing attention away from the driver.
+
+Work in linear light. Give the sun a finite angular size and use the stated openings, roof or outdoor sky to shape the daylight. Where direct sun is specified, let shadow edges sharpen near their caster and widen with distance. Use restrained contact darkening only at real joins. Match the generated outside world in reflections to the direction and colour of the actual daylight. Lock exposure and white balance for the full loop and orbit, then tone-map once for display.
+
+## Motion, contacts and timing
+
+Over eight seconds the repairer turns the volume knob up and back. Link a restrained, slow test pulse in the exposed speaker's cone to the knob setting. Pin the rim and flex the surround around the moving cone. Keep the repairer's elbow planted on the bench pad.
+
+Over 8 s turn the knob through a modest arc and return it. Map that angle to the depth of a slow, deliberately visible periodic test pulse. Displace the cone along its tilted local axis with the surround rim pinned and the inner ring following the diaphragm. Keep the movement small enough to stay inside the basket throughout.
+
+Give the displacement a radial weight of one across most of the paper cone, then taper it across the fabric surround to zero at the basket. Derive the final normal from the deformed rings to retain a convincing curved highlight.
+
+Give the centre of the cone a simple axial displacement, modulating its amplitude by the knob angle. Keep the mounting flange still and interpolate between the moving cone edge and fixed surround ring. Test the deepest inward stroke against the visible basket and the outward one against the nearby leads. A single material parent should carry the knob's small index line as the repairer turns it. Keep a slow envelope on the audible carrier for visual synchronisation without trying to render every audible vibration as a video frame.
+
+Use a single deterministic elapsed-time source. Evaluate the action with u = (elapsed modulo 8) / 8. Bind transforms, deformation, material phase and event timing to that value. Evaluate each pose directly or replay a precomputed periodic solution. Pausing or throttling the tab must not introduce integration drift. At the wrap, match both pose and velocity, including child transforms and shader normals. An endpoint reached at nonzero speed continues into the next frame without an extra hold.
+
+## Three frames to design around
+
+- 0 s — the knob is low and the cone is visible against its own crescent shadow.
+- 4 s — higher knob gain reveals the strongest periodic motion and audible test modulation.
+- 8 s — the knob has returned and the low test pulse continues seamlessly.
+
+## Camera, cinematic mode and controls
+
+At the far part of the orbit expose the two clips and where their leads return to the chassis. Keep the opening composition slightly end-on so the test speaker reads as a separate unit. The sound and cone motion should still align when seen from behind the bench.
+
+Start playback immediately in the saved fixed view. Hold the camera perfectly still until a deliberate camera input. **C / Cinematic** starts a slow 360° orbit around the entire miniature, taking exactly 16 seconds, or two 8-second action loops. Use a stable up vector and a camera phase independent of the wrapped action phase. Keep the complete moving envelope in frame. Start the orbit from the current view with smooth easing, and restore the exact saved composition when Cinematic is switched off.
+
+A deliberate drag or scroll enters manual inspection. Orbit about the same subject and clamp zoom before the near plane cuts the foreground. Return to a steady view on release. **Space** pauses or resumes scene and cinematic time together. **R / Reset View** restores time zero, the opening lens, the saved pose and fixed-camera playback. Treat a wall that obscures the back view as a removable cutaway. Fade the obstructing panel while keeping its daylight occlusion stable. Retain the subject geometry, supporting props and their shadows through the fade.
+
+Put small **CINEMATIC** and **RESET VIEW** controls in the lower right, with keyboard equivalents and a discreet “Click for sound” hint. Fade the controls after about ten seconds of inactivity and wake them on pointer movement or keyboard focus. Keep the title in the browser tab and the picture clear of captions. Let only actual buttons consume pointer events.
+
+## Original sound
+
+Use a quiet original melody situated outside the receiver sound. Synthesize an audible carrier with a slow amplitude envelope from the visible test-pulse phase and knob gain. The low-rate envelope is visible in the cone. Add soft bench-room air and avoid playing a radio broadcast.
+
+Generate the score, ambience and effects with Web Audio oscillators, filtered seeded noise and shaped gain envelopes. Start or resume the AudioContext on the first click or tap and join the current scene phase. Place local action cues at the part making the sound and use the rendered camera orientation for stereo position. Fit the complete musical phrase into the 8 s action loop using whole bars. Repeat that score twice during each cinematic circuit. Crossfade noise beds at their boundary. Pause or reset the audio transport with the scene, allow a short gain ramp to prevent clicks, and do not create a second set of voices after a reset. Log sound activation and timestamped action cues once per actual event, never once per animation frame.
+
+## Rendered checks
+
+**Opening-frame check.** At thumbnail size recognise oscilloscope, repairer, test cone and drawer wall in one shot. At full size follow both test leads back to the radio chassis. The heater, trolley and service shelf should furnish the floor and edges without hiding the cone's crescent shadow.
+
+Capture the fixed opening frame with the interface faded, before using zoom or Cinematic. At a 480 × 270 thumbnail, identify the subject and the two supporting shapes named in the check above. At 1280 × 720 verify that at least three specified objects from each of the first five groups can be picked out in that same shot. During the orbit, check all five items in each of the six groups, their contact with the set, and their clearance from the animated subject. If an area reads as bare flooring, a blank wall or a closed box when its furnishings should be visible, re-stage the pieces, open the shelving or improve the daylight, then render and inspect the fixed shot again.
+
+The tiny motion should be visible from the changing crescent of shadow inside the basket. The two test leads should terminate at their clips and hold their shape throughout, with no dangling end or cable running through the worktop.
+
+At minimum and maximum gain compare the crescent shadow and the motion of a paper fibre on the cone. The basket mounting holes and outer surround ring must stay fixed. Trace each wire to a clip from the reverse angle and verify the elbow remains planted throughout the knob movement.
+
+You must test the actual rendered HTML in **local headed Chromium**, using browser MCP or Playwright with a visible browser. Open the file directly from disk. Disable network access before reload and watch for page errors, missing resources, shader compile failures and WebGL errors. Wait for a painted frame. Inspect the composition at 1280 × 720 and at a portrait size such as 390 × 844. Verify the original shot stays still while the subject moves, all important shapes fit, and a foreground control never obscures the action after fading.
+
+Inspect the three reference states above and watch a complete 8 s action cycle. Compare fixed-camera renders at 0 and 8 s under identical conditions, then inspect one frame on either side of the seam to catch a repeated frame, velocity jump or flickering surface. A paused test clock may expose exact times to the browser tools. Run **Cinematic** for its full 16 s circuit, inspect the back quarter and check that it passes the starting azimuth once. Exercise pause/resume, a manual inspection, Cinematic exit and Reset View. After the first click, check event logs against the visible actions and make sure a second click does not start a duplicate soundtrack. Correct visible failures and repeat the affected check. Claim only checks actually observed.
+
+## Single-file HTML delivery
+
+Draw everything in code, including reflections, environment, textures, markings, geometry, light and sound. You may use any rendering library or native browser graphics API, with the complete runtime, shaders, styles and dependencies embedded in the delivered HTML. Generate all visual and audio assets at runtime from code. Exclude CDNs, URL imports, network fetches, downloaded fonts and prebuilt images, HDRIs, models or recordings, including base64 copies. Keep procedurally generated detail repeatable with a fixed seed. Render at antialiased display resolution with a full-window canvas. Keep materials continuous on resize and exclude pixelation, dithering filters, watermarks and postprocessing that obscures the miniature.
+
+Deliver only the complete, offline HTML source beginning with `<!doctype html>` and ending with `</html>`, with zero startup console errors.

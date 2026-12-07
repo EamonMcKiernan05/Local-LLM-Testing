@@ -918,7 +918,35 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous portal"
  },
+ "qwen-4-35b-a3b-ice-rink": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "qwen4-35b-a3b-ud-q8_k_xl",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
+ },
+ "qwen-4-35b-a3b-library": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "qwen4-35b-a3b-ud-q8_k_xl",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
+ },
+ "qwen-4-35b-a3b-luggage-carousel": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
  "qwen-4-35b-a3b-milk-float-crossing": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "qwen-4-35b-a3b-newsstand": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "Qwen 4 35B A3B",
@@ -931,6 +959,13 @@
   "model": "qwen/qwen4-35b-a3b",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous portal"
+ },
+ "qwen-4-35b-a3b-post-office": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
  },
  "qwen-4-35b-a3b-priory-bell": {
   "harness": "DeepSeek Harness",
@@ -952,6 +987,13 @@
   "model": "qwen/qwen4-35b-a3b",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous portal"
+ },
+ "qwen-4-35b-a3b-radio-repair-shop": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "qwen4-35b-a3b-ud-q8_k_xl",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
  },
  "qwen-4-35b-a3b-rain-bells-of-the-hill-school": {
   "harness": "DeepSeek Harness",
@@ -1620,6 +1662,20 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous Portal"
  },
+ "tinsel-alpha-ice-rink": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-library": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
  "tinsel-alpha-pagoda": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -1642,6 +1698,13 @@
   "provider": "Nous Portal"
  },
  "tinsel-alpha-scene": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Tinsel Alpha",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "tinsel-alpha-science-lab": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "Tinsel Alpha",
