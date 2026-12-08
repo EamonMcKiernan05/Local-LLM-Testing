@@ -15,7 +15,8 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | Qwen 4 Max — DeepSeek Harness | `Qwen 4 Max/` — 39 builds | `prompts/` |
 | Qwen 4 35B A3B — DeepSeek Harness | `Qwen 4 35B A3B/` — 35 builds | `prompts/` |
 | Tinsel Alpha — DeepSeek Harness | `Tinsel Alpha/` — 11 builds | `prompts/` |
-| MiniMax M4 — DeepSeek Harness | `Minimax M4/`, `Minimax M4/colosseum/` — 22 builds | `prompts/`; 7 ran without a session log — prompt not captured |
+| MiniMax M4 — DeepSeek Harness | `Minimax M4/`, `Minimax M4/colosseum/` — 9 builds | `prompts/` |
+| MiniMax M4 — Qoder | `Minimax M4/` — 13 builds | `prompts/` |
 | GLM-5.4 — DeepSeek Harness | `GLM-5.4/` — 23 builds | `prompts/` |
 | Step 5 — DeepSeek Harness | `Step 5/` — 14 builds | `prompts/` |
 | Inkling-2-Mini — DeepSeek Harness | `Inkling-2-Mini/` — 15 builds | `prompts/` |
@@ -25,7 +26,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | Qwen3.8 Flash-Next — DeepSeek Harness | `Qwen3.8 Flash-Next/` — 9 builds | `prompts/` |
 | Qwen3.8-27B — DeepSeek Harness | `Qwen3.8-27B/DFlash2/`, `Qwen3.8-27B/DSpine/`, `Qwen3.8-27B/MTP/`, `Qwen3.8-27B/Plain/` — 4 builds | `prompts/` |
 | HY4 — DeepSeek Harness | `HY4/` — 1 build | `prompts/` |
-| Qwen 4 Preview — DeepSeek Harness / Qwen Code | `Qwen 4 Preview/`, `QwenCode/` — 7 builds | `prompts/` |
+| Qwen 4 Preview — DeepSeek Harness | `Qwen 4 Preview/`, `QwenCode/` — 7 builds | `prompts/` |
 | HungerG — DeepSeek Harness | `HungerG/` — 12 builds | `prompts/` |
 | SubQ Savant 1.4 — DeepSeek Harness | `SubQ Savant 1.4/` — 1 build | `prompts/` |
 
