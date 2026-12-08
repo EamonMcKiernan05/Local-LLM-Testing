@@ -827,6 +827,13 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "MiniMax M Plan"
  },
+ "minimax-m4-car-wash": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
  "minimax-m4-christ-the-redeemer": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -835,6 +842,20 @@
   "provider": "MiniMax M Plan"
  },
  "minimax-m4-colosseum": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-dinosaur-gallery": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-ice-rink": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "MiniMax M4",
@@ -869,7 +890,49 @@
   "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
   "provider": "MiniMax M Plan"
  },
+ "minimax-m4-luggage-carousel": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-melon-house": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-newsstand": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
  "minimax-m4-parthenon": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-pigeon-loft": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-post-office": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-radio-repair-shop": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "MiniMax M4",
@@ -884,6 +947,13 @@
   "provider": "MiniMax M Plan"
  },
  "minimax-m4-stained-glass-studio": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
+ "minimax-m4-sunflower-labyrinth": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "MiniMax M4",
