@@ -1,4 +1,24 @@
 <!doctype html>
+<!--
+  Colosseum — a self-contained, real-time 3D miniature (three.js r187 inlined; no network, no build step).
+  Everything is generated in code: meshes, textures, sky/reflection environment, shadows and sound.
+
+  Verification (local headed Chromium 153 via Playwright, file:// with networking disabled):
+  - zero external requests, no console errors or shader diagnostics;
+  - opening frame, quarter-turn, reverse side, raised overview, close-ups (arch sightline, kerb crossing, arena deck,
+    broken ends), five light presets, desktop 1280x800 / 1920x1080 and portrait 390x844 framing;
+  - drag, wheel zoom, quarter-turns, Snap 90, Cinematic on/off, Reset View, R, H, Space, idle fade/wake;
+  - 96-second loop seam (frame before the wrap, opening pose, frame after) and the walker path check;
+  - audio: silent start, unlock on click, music/ambience/paving_step log entries with scene time, pause/resume/mute,
+    one cue per crossing of its trigger time, non-zero analyser level while playing.
+
+  Unverified:
+  - how the synthesised music, ambience and footfalls actually sound (no audio monitoring was available; only event
+    timing and analyser levels were checked);
+  - pinch zoom and touch gestures on real touch hardware (the pointer handlers were exercised with synthetic events only);
+  - browsers other than Chromium, and GPUs other than the one used for testing (the shadow filter falls back to the
+    stock lookup if the three.js shader chunk layout ever changes).
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -5044,6 +5064,14 @@ class Builder {
 }
 
 // ── masonry ──────────────────────────────────────────────────────────────────
+// Running-bond joints of one course of a face of width U (the same layout the block panel uses)
+function bondCuts(U, Lb, row) {
+  const off = (row % 2) ? Lb * 0.5 : 0, out = [];
+  for (let j = 0; ; j++) { const u = U / 2 + off + j * Lb; if (u >= U - 0.32 * Lb) break; if (u > 0.32 * Lb) out.push(u); }
+  for (let j = off === 0 ? 1 : 0; ; j++) { const u = U / 2 - off - j * Lb; if (u <= 0.32 * Lb) break; if (u < U - 0.32 * Lb) out.push(u); }
+  return [0, ...out.sort((p, q) => p - q), U];
+}
+
 // Block-panelled vertical face with bevelled joints.
 //   c00 = (u 0, Y0), c10 = (u U, Y0), c11 = (u U, Y1), c01 = (u 0, Y1); outward normal = (c10-c00) x (c01-c00)
 //   o: { U, Y0, Y1, course, block, bevel, bevelDepth, seed, tone, groove, ao, holes, edges:{l,r,b,t} }
@@ -5093,7 +5121,9 @@ function panelFace(B, c00, c10, c11, c01, o) {
       else Bd.quad(m(u1, ya, t0), m(u1, ya, t1), m(u1, yb, t1), m(u1, yb, t0), { k: expo.k * kk, ao: 0.86 });
     }
   };
-  const emit = (u0, u1, ya, yb, sL, sR, curve, bevB, bevT) => {
+  // One block.  u0…u1 is its nominal width; cl / cr are the arch curves that bound it on the left / right
+  // (functions of y, null for a straight edge), sL / sR say whether that edge is a joint ('joint'), an arch ('arch') or free.
+  const emit = (u0, u1, ya, yb, sL, sR, cl, cr, bevB, bevT) => {
     if (u1 - u0 < 0.02 || yb - ya < 0.02) return;
     let clipped = false;
     if (maxY) { const m = maxY((u0 + u1) / 2); if (m < yb - 1e-6) { yb = m; clipped = true; bevT = false; } }
@@ -5102,58 +5132,34 @@ function panelFace(B, c00, c10, c11, c01, o) {
     const il = sL === 'joint' ? b : 0, ir = sR === 'joint' ? b : 0;
     const ib = bevB ? b : 0, it = bevT ? b : 0;
     const y0 = ya + ib, y1 = yb - it;
-    if (!curve) {
-      const a0 = u0 + il, a1 = u1 - ir;
-      if (a1 - a0 < 1e-3 || y1 - y0 < 1e-3) return;
-      qf(P(a0, y0, 0), P(a1, y0, 0), P(a1, y1, 0), P(a0, y1, 0), k, a0, y0, a1, y1);
-      if (b > 0) {
-        if (il) Q(P(a0, y0, 0), P(a0, y1, 0), P(u0, yb, -bd), P(u0, ya, -bd), groove);
-        if (ir) Q(P(a1, y0, 0), P(a1, y1, 0), P(u1, yb, -bd), P(u1, ya, -bd), groove);
-        if (ib) Q(P(a0, y0, 0), P(a1, y0, 0), P(u1, ya, -bd), P(u0, ya, -bd), groove);
-        if (it) Q(P(a0, y1, 0), P(a1, y1, 0), P(u1, yb, -bd), P(u0, yb, -bd), groove);
+    // an arch curve may lie outside the block's nominal width (the arch narrows above its springing): never clamp it
+    const XL = (y) => (cl ? clamp(cl(y), 0, U) : u0 + il);
+    const XR = (y) => (cr ? clamp(cr(y), 0, U) : u1 - ir);
+    const xl0 = XL(y0), xr0 = XR(y0), xl1 = XL(y1), xr1 = XR(y1);
+    if (Math.min(xr0 - xl0, xr1 - xl1) < 1e-3 || y1 - y0 < 1e-3) return;      // the course is cut away here
+    if (!cl && !cr) {
+      qf(P(xl0, y0, 0), P(xr0, y0, 0), P(xr1, y1, 0), P(xl1, y1, 0), k, xl0, y0, xr1, y1);
+    } else {
+      const nseg = Math.max(1, Math.ceil((y1 - y0) / 0.13));
+      for (let j = 0; j < nseg; j++) {
+        const a = y0 + (y1 - y0) * j / nseg, c = y0 + (y1 - y0) * (j + 1) / nseg;
+        const xa = XL(a), xb = XR(a), xc = XR(c), xd = XL(c);
+        if (Math.max(xb - xa, xc - xd) < 1e-4) continue;
+        Q(P(xa, a, 0), P(xb, a, 0), P(xc, c, 0), P(xd, c, 0), k);
       }
-      return;
-    }
-    const dirR = curve.dir === 'R';
-    const al = (y) => Math.asin(clamp((y - curve.ys) / curve.R, 0, 1));
-    const aa = al(y0), ab = al(y1);
-    const us = dirR ? u0 + il : u1 - ir;                        // straight edge of the panel
-    const uj = dirR ? u1 : u0;                                 // joint line on the curved side (if reached)
-    const ub = (a) => { const c = dirR ? curve.uc - curve.R * Math.cos(a) : curve.uc + curve.R * Math.cos(a); return dirR ? Math.max(us, Math.min(u1 - ir, c)) : Math.min(us, Math.max(u0 + il, c)); };
-    const nseg = Math.max(1, Math.ceil((ab - aa) / 0.13));
-    for (let j = 0; j < nseg; j++) {
-      const a0 = lerp(aa, ab, j / nseg), a1 = lerp(aa, ab, (j + 1) / nseg);
-      const c0 = ub(a0), c1 = ub(a1);
-      if (Math.abs(c0 - us) < 1e-5 && Math.abs(c1 - us) < 1e-5) continue;
-      const ya0 = curve.ys + curve.R * Math.sin(a0), ya1 = curve.ys + curve.R * Math.sin(a1);
-      Q(P(us, ya0, 0), P(c0, ya0, 0), P(c1, ya1, 0), P(us, ya1, 0), k);
     }
     if (b > 0) {
-      if ((dirR ? sL : sR) === 'joint') Q(P(us, y0, 0), P(us, y1, 0), P(dirR ? u0 : u1, yb, -bd), P(dirR ? u0 : u1, ya, -bd), groove);
-      const cb = ub(aa), ct = ub(ab);
-      if (ib && Math.abs(cb - us) > 1e-3) Q(P(us, y0, 0), P(cb, y0, 0), P(cb, ya, -bd), P(dirR ? u0 : u1, ya, -bd), groove);
-      if (it && Math.abs(ct - us) > 1e-3) Q(P(us, y1, 0), P(ct, y1, 0), P(ct, yb, -bd), P(dirR ? u0 : u1, yb, -bd), groove);
-      // joint on the curved side, where the block ends before the arch does
-      if ((dirR ? sR : sL) === 'joint') {
-        const ca = dirR ? (curve.uc - (u1 - ir)) / curve.R : ((u0 + il) - curve.uc) / curve.R;
-        if (ca > -1 && ca < 1) {
-          const aj = Math.acos(ca), yA = curve.ys + curve.R * Math.sin(Math.max(aa, aj)), yB = y1;
-          if (yB - yA > 0.02) Q(P(dirR ? u1 - ir : u0 + il, yA, 0), P(dirR ? u1 - ir : u0 + il, yB, 0), P(uj, yb, -bd), P(uj, yA, -bd), groove);
-        }
-      }
+      if (!cl && il) Q(P(xl0, y0, 0), P(xl1, y1, 0), P(u0, yb, -bd), P(u0, ya, -bd), groove);
+      if (!cr && ir) Q(P(xr0, y0, 0), P(xr1, y1, 0), P(u1, yb, -bd), P(u1, ya, -bd), groove);
+      if (ib) { const xa = XL(ya), xb = XR(ya); if (xb - xa > 1e-3) Q(P(xa, y0, 0), P(xb, y0, 0), P(xb, ya, -bd), P(xa, ya, -bd), groove); }
+      if (it) { const xa = XL(yb), xb = XR(yb); if (xb - xa > 1e-3) Q(P(xa, y1, 0), P(xb, y1, 0), P(xb, yb, -bd), P(xa, yb, -bd), groove); }
     }
     if (clipped && expo) {
-      let ua = u0, ub = u1;
-      if (curve) {
-        const al = Math.asin(clamp((yb - curve.ys) / curve.R, 0, 1));
-        if (curve.dir === 'R') ub = Math.min(u1, curve.uc - curve.R * Math.cos(al)); else ua = Math.max(u0, curve.uc + curve.R * Math.cos(al));
-      }
+      const ua = XL(yb), ub = XR(yb);
       if (ub - ua > 0.03) band3(ua, ub, yb, yb, 1);
-      if (!curve) {
-        const ml = maxY(u0 - 0.05), mr = maxY(u1 + 0.05);
-        if (ml < yb - 0.02) band3(u0, u0, Math.max(ml, ya), yb, -1);
-        if (mr < yb - 0.02) band3(u1, u1, Math.max(mr, ya), yb, 1);
-      }
+      const ml = maxY(u0 - 0.05), mr = maxY(u1 + 0.05);
+      if (!cl && ml < yb - 0.02) band3(u0, u0, Math.max(ml, ya), yb, -1);
+      if (!cr && mr < yb - 0.02) band3(u1, u1, Math.max(mr, ya), yb, 1);
     }
   };
   // running-bond joints, laid out symmetrically about the middle of the face
@@ -5163,12 +5169,12 @@ function panelFace(B, c00, c10, c11, c01, o) {
     for (let j = off === 0 ? 1 : 0; ; j++) { const u = U / 2 - off - j * Lb; if (u <= s0 + 0.32 * Lb) break; if (u < s1 - 0.32 * Lb) out.push(u); }
     return out.sort((p, q) => p - q);
   };
-  const layout = (s0, s1, row, ya, yb, bevB, bevT, sL0, sR0, curve) => {
+  const layout = (s0, s1, row, ya, yb, bevB, bevT, sL0, sR0) => {
     const cuts = [s0, ...joints(s0, s1, row), s1];
     for (let i = 0; i < cuts.length - 1; i++) {
       const u0 = cuts[i], u1 = cuts[i + 1];
       const sL = i === 0 ? sL0 : 'joint', sR = i === cuts.length - 2 ? sR0 : 'joint';
-      emit(u0, u1, ya, yb, sL, sR, curve, bevB, bevT);
+      emit(u0, u1, ya, yb, sL, sR, null, null, bevB, bevT);
     }
   };
   for (let r = 0; r < rows; r++) {
@@ -5185,37 +5191,38 @@ function panelFace(B, c00, c10, c11, c01, o) {
       const sa = ys[s], sb = ys[s + 1];
       if (sb - sa < 1e-4) continue;
       const bB = bevB && s === 0, bT = bevT && s === ys.length - 2;
-      let curved = null;
-      const open = [];
+      const open = [], curves = [];
       for (const h of holes) {
         if (h.arch) {
           if (sb <= h.ys + 1e-6) open.push([h.uc - (h.Rlow === undefined ? h.R : h.Rlow), h.uc + (h.Rlow === undefined ? h.R : h.Rlow), 'arch']);
-          else if (sa < h.ys + h.R - 1e-6) curved = h;
+          else if (sa < h.ys + h.R - 1e-6) curves.push(h);
         } else if (sb > h.y0 + 1e-6 && sa < h.y1 - 1e-6) open.push([h.u0, h.u1, 'free']);
       }
-      if (curved) {
-        const R = curved.R, uc = curved.uc;
-        // left of the arch
-        if (uc - R > 0.02) {
-          const cuts = [0, ...joints(0, uc - R, r), uc - R];
+      if (curves.length) {
+        // between the springing and the crown every arch is cut out along its curve: lay the blocks of each solid
+        // interval (panel edge → arch, arch → arch, arch → panel edge) and bound the end blocks by the curves
+        curves.sort((p, q) => p.uc - q.uc);
+        const rightOf = (h) => (y) => h.uc + Math.sqrt(Math.max(0, h.R * h.R - (y - h.ys) * (y - h.ys)));
+        const leftOf = (h) => (y) => h.uc - Math.sqrt(Math.max(0, h.R * h.R - (y - h.ys) * (y - h.ys)));
+        const flush = (s1, rH, lH) => {
+          const s0 = lH ? lH.uc + lH.R : 0;
+          if (s1 - s0 < 0.02) return;
+          const cuts = [s0, ...joints(s0, s1, r), s1];
           for (let i = 0; i < cuts.length - 1; i++) {
-            const last = i === cuts.length - 2;
-            emit(cuts[i], cuts[i + 1], sa, sb, i === 0 ? (e.l === false ? 'free' : 'joint') : 'joint', last ? 'arch' : 'joint', last ? { dir: 'R', uc, ys: curved.ys, R } : null, bB, bT);
+            const first = i === 0, last = i === cuts.length - 2;
+            emit(cuts[i], cuts[i + 1], sa, sb, first ? (lH ? 'arch' : (e.l === false ? 'free' : 'joint')) : 'joint', last ? (rH ? 'arch' : (e.r === false ? 'free' : 'joint')) : 'joint', first && lH ? rightOf(lH) : null, last && rH ? leftOf(rH) : null, bB, bT);
           }
-        }
-        if (U - (uc + R) > 0.02) {
-          const cuts = [uc + R, ...joints(uc + R, U, r), U];
-          for (let i = 0; i < cuts.length - 1; i++) {
-            emit(cuts[i], cuts[i + 1], sa, sb, i === 0 ? 'arch' : 'joint', i === cuts.length - 2 ? (e.r === false ? 'free' : 'joint') : 'joint', i === 0 ? { dir: 'L', uc, ys: curved.ys, R } : null, bB, bT);
-          }
-        }
+        };
+        let lH = null;
+        for (const h of curves) { flush(h.uc - h.R, h, lH); lH = h; }
+        flush(U, null, lH);
         continue;
       }
       open.sort((p, q) => p[0] - q[0]);
       let u = 0, sL = e.l === false ? 'free' : 'joint';
       for (let i = 0; i <= open.length; i++) {
         const end = i < open.length ? open[i][0] : U;
-        if (end - u > 0.02) layout(u, end, r, sa, sb, bB, bT, sL, i < open.length ? open[i][2] : (e.r === false ? 'free' : 'joint'), null);
+        if (end - u > 0.02) layout(u, end, r, sa, sb, bB, bT, sL, i < open.length ? open[i][2] : (e.r === false ? 'free' : 'joint'));
         if (i < open.length) { u = open[i][1]; sL = open[i][2]; }
       }
     }
@@ -5234,10 +5241,11 @@ function sector(phi1, phi2, dOut, dIn) {
   const a = loc(Ai), b = loc(Bi);
   const q = (a[0] - b[0]) / w, c = (a[0] + b[0]) / 2, zIn = (a[1] + b[1]) / 2;
   const M = new THREE.Matrix4().makeBasis(new THREE.Vector3(X[0], 0, X[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(Z[0], 0, Z[1])).setPosition(O[0], 0, O[1]);
-  // bilinear map: the side lines (x = ±w/2) run exactly along the radial boundaries, so neighbouring sectors meet without a gap
-  const widthAt = (v) => Math.hypot(w + (b[0] - a[0]) * v, (b[1] - a[1]) * v);
+  // bilinear map: the side lines (x = ±w/2) run exactly along the radial boundaries, so neighbouring sectors meet without a gap.
+  // Local +x points from B towards A, so x = -w/2 is the B side (inner end Bi) and x = +w/2 the A side (inner end Ai).
+  const widthAt = (v) => Math.hypot(w + (a[0] - b[0]) * v, (a[1] - b[1]) * v);
   const P = (x, y, v) => {
-    const f = x / w + 0.5, lx = -w / 2 + (a[0] + w / 2) * v, lz = a[1] * v, rx = w / 2 + (b[0] - w / 2) * v, rz = b[1] * v;
+    const f = x / w + 0.5, lx = -w / 2 + (b[0] + w / 2) * v, lz = b[1] * v, rx = w / 2 + (a[0] - w / 2) * v, rz = a[1] * v;
     return [lx + (rx - lx) * f, y, lz + (rz - lz) * f];
   };
   // (x is a nominal-width coordinate: x / w is the fraction across the sector at any depth)
@@ -5712,8 +5720,9 @@ function installPCSS() {
 				vec2 uv = shadowCoord.xy;
 				float zR = shadowCoord.z;
 				vec3 nL = vec3( dot( gColoLightN, uLightX ), dot( gColoLightN, uLightY ), dot( gColoLightN, uLightZ ) );
-				vec2 grad = nL.xy / max( nL.z, 0.07 ) * ( uShadowTexel * shadowMapSize ) / uShadowRange;
-				grad = clamp( grad, vec2( - 5.0 ), vec2( 5.0 ) );
+				// receiver-plane depth bias: depth change per shadow texel along the surface (o is in texels)
+				vec2 grad = nL.xy / max( nL.z, 0.07 ) * uShadowTexel / uShadowRange;
+				grad = clamp( grad, vec2( - 0.02 ), vec2( 0.02 ) );
 				float texelM = 0.5 * ( uShadowTexel.x + uShadowTexel.y );
 				float searchR = clamp( uSunTan * 70.0 / texelM, 2.0, 26.0 );
 				float sum = 0.0, cnt = 0.0;
@@ -5741,7 +5750,7 @@ function installPCSS() {
   THREE.ShaderChunk.shadowmap_pars_fragment = src.slice(0, a) + pcss + src.slice(b + 5);
   const lf = THREE.ShaderChunk.lights_fragment_begin;
   if (lf.indexOf('vec3 geometryNormal = normal;') < 0) console.warn('PCSS: lights chunk layout changed');
-  THREE.ShaderChunk.lights_fragment_begin = lf.replace('vec3 geometryNormal = normal;', 'vec3 geometryNormal = normal;\n\tgColoLightN = inverseTransformDirection( nonPerturbedNormal, viewMatrix );');
+  THREE.ShaderChunk.lights_fragment_begin = lf.replace('vec3 geometryNormal = normal;', 'vec3 geometryNormal = normal;\n\t#ifdef USE_SHADOWMAP\n\t\tgColoLightN = inverseTransformDirection( nonPerturbedNormal, viewMatrix );\n\t#endif');
   return true;
 }
 
@@ -5773,7 +5782,7 @@ function coloMaterial(o) {
   if (o.alphaToCoverage) m.alphaToCoverage = true;
   if (o.emissive) { m.emissive = new THREE.Color(o.emissive); m.emissiveIntensity = o.emissiveIntensity || 0; }
   const defs = [];
-  if (o.tone) defs.push('#define COLO_TONE');
+  if (o.tone) defs.push('#define COLO_TONE', '#define COLO_TONE_AMT ' + (o.tone === true ? '1.0' : o.tone.toFixed(3)));
   if (o.faceN) defs.push('#define COLO_FACEN');
   if (o.splat) defs.push('#define COLO_SPLAT');
   if (o.strata) defs.push('#define COLO_STRATA');
@@ -5812,8 +5821,9 @@ function coloMaterial(o) {
       fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
 	{
 		float t1 = coloN( vWPos * 0.052 ), t2 = coloN( vWPos * 0.23 + 7.3 ), t3 = coloN( vWPos * vec3( 0.85, 0.11, 0.85 ) + 3.1 );
-		diffuseColor.rgb *= mix( vec3( 0.84, 0.83, 0.82 ), vec3( 1.09, 1.07, 1.03 ), t1 ) * ( 0.93 + 0.14 * t2 ) * mix( vec3( 0.9, 0.88, 0.85 ), vec3( 1.06, 1.03, 0.97 ), t3 );
-		diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.84, 0.83, 0.82 ), smoothstep( 0.52, 0.78, coloN( vWPos * 0.13 + 11.0 ) ) );
+		vec3 tn = mix( vec3( 0.84, 0.83, 0.82 ), vec3( 1.09, 1.07, 1.03 ), t1 ) * ( 0.93 + 0.14 * t2 ) * mix( vec3( 0.9, 0.88, 0.85 ), vec3( 1.06, 1.03, 0.97 ), t3 );
+		tn = mix( tn, vec3( 0.84, 0.83, 0.82 ), smoothstep( 0.52, 0.78, coloN( vWPos * 0.13 + 11.0 ) ) );
+		diffuseColor.rgb *= mix( vec3( 1.0 ), tn, COLO_TONE_AMT );
 	}`);
     }
     if (o.faceN) {
@@ -5900,7 +5910,7 @@ function makeMaterials(T) {
   return {
     terrain,
     trav: coloMaterial({ key: 'trav', tex: T.trav, roughness: 0.84, tone: true, normalScale: 0.9 }),
-    marble: coloMaterial({ key: 'marble', tex: T.trav, roughness: 0.62, tone: true, normalScale: 0.5 }),
+    marble: coloMaterial({ key: 'marble', tex: T.trav, roughness: 0.62, tone: 0.3, normalScale: 0.5 }),
     brick: coloMaterial({ key: 'brick', tex: T.brick, roughness: 0.9, normalScale: 1.0 }),
     core: coloMaterial({ key: 'core', tex: T.core, roughness: 0.96, normalScale: 1.2 }),
     pave: coloMaterial({ key: 'pave', tex: T.pave, roughness: 0.8, normalScale: 0.8 }),
@@ -6208,11 +6218,22 @@ function arcadeBay(ctx, sec, ring, L, o) {
   const expo = o.expose ? { map: (u, y, t) => sec.P(u - w / 2, y, t), T, band: 0.5, stone: ctx.B.trav, core: ctx.B.core, k: 1 } : null;
   const crown = (cx) => (maxY ? maxY(cx) : Infinity);
   const seed = o.seed || 1;
+  // height of the wall at a point, read from the block that contains it (the block layout is the panel's own)
+  const rowsF = Math.max(1, Math.round((yw - y0) / 0.88)), hRowF = (yw - y0) / rowsF;
+  const wallTopAt = (x, y) => {
+    if (!maxY) return Infinity;
+    const r = clamp(Math.floor((y - y0) / hRowF), 0, rowsF - 1), cuts = bondCuts(w, 1.5, r);
+    let i = 0; while (i < cuts.length - 2 && cuts[i + 1] <= x + w / 2) i++;
+    return maxY((cuts[i] + cuts[i + 1]) / 2 - w / 2);
+  };
+  const bothTop = (x, y) => Math.min(wallTopAt(x, y), wallTopAt(-x, y));
   B.color(o.color || C.trav, o.k || 1);
   if (o.front !== false) {
+    // the opening is cut at the intrados; the ring of wedge stones is applied in front of the wall where the arch is whole.
+    // The panel's own coordinate runs 0…w across the bay, so the two half arches are centred on its ends.
     panelFace(B, sec.P(-w / 2, y0, 0), sec.P(w / 2, y0, 0), sec.P(w / 2, yw, 0), sec.P(-w / 2, yw, 0), {
       U: w, Y0: y0, Y1: yw, course: 0.88, block: 1.5, seed, tone: 0.09, ao: o.aoF === undefined ? 1 : o.aoF,
-      holes: [{ arch: true, uc: -w / 2, ys, R: Re, Rlow: a }, { arch: true, uc: w / 2, ys, R: Re, Rlow: a }],
+      holes: [{ arch: true, uc: 0, ys, R: a, Rlow: a }, { arch: true, uc: w, ys, R: a, Rlow: a }],
       edges: { l: false, r: false, b: false, t: false }, maxY: lim, expose: expo,
     });
   }
@@ -6220,13 +6241,13 @@ function arcadeBay(ctx, sec, ring, L, o) {
     B.lit(o.lamp || 0);
     panelFace(B, sec.P(w / 2, y0, 1), sec.P(-w / 2, y0, 1), sec.P(-w / 2, yw, 1), sec.P(w / 2, yw, 1), {
       U: w, Y0: y0, Y1: yw, course: 0.88, block: 1.5, seed: seed + 101, tone: 0.08, ao: o.aoB === undefined ? 0.7 : o.aoB,
-      holes: [{ arch: true, uc: -w / 2, ys, R: a }, { arch: true, uc: w / 2, ys, R: a }],
+      holes: [{ arch: true, uc: 0, ys, R: a }, { arch: true, uc: w, ys, R: a }],
       edges: { l: false, r: false, b: false, t: false }, maxY: lim ? (u) => maxY(w / 2 - u) : null,
     });
     B.lit(0);
   }
   for (const sg of [1, -1]) {
-    const cx = sg * w / 2, top = Math.min(ys, crown(cx) + 0.02), xj = sg * pw / 2;
+    const cx = sg * w / 2, top = Math.min(ys, bothTop(cx, ys - 0.2) + 0.02), xj = sg * pw / 2;
     if (top - y0 > 0.12) {
       B.lit(o.lamp || 0);
       const c = sg > 0 ? [sec.P(xj, y0, 0), sec.P(xj, y0, 1), sec.P(xj, top, 1), sec.P(xj, top, 0)] : [sec.P(xj, y0, 1), sec.P(xj, y0, 0), sec.P(xj, top, 0), sec.P(xj, top, 1)];
@@ -6240,15 +6261,31 @@ function arcadeBay(ctx, sec, ring, L, o) {
       }
       B.lit(0);
     }
-    if (crown(cx) >= ys + a - 0.05) {
+    // intrados of the half arch, through the whole thickness of the wall; where the wall is broken off below the
+    // crown the vault ends at the break, so that no sliver of vault stands above the broken blocks
+    {
+      const cx = sg * w / 2, v0 = you && bothTop(cx, ys + a) >= ys + a * 1.32 ? 0.42 / T : 0, n = 7;
       B.lit(o.lamp || 0);
-      halfArch(B, sec, cx, sg, ys, a, you ? 0.42 / T : 0, 1, 7, { ao: 0.58, k: 0.9 });
+      for (let j = 0; j < n; j++) {
+        const a0 = (j / n) * Math.PI / 2;
+        let a1 = ((j + 1) / n) * Math.PI / 2;
+        const xa = cx - sg * a * Math.cos(a0), xb = cx - sg * a * Math.cos(a1), xm = (xa + xb) / 2;
+        const ym = ys + a * Math.sin((a0 + a1) / 2), yTop = ys + a * Math.sin(a1);
+        const hT = Math.min(bothTop(xa, ym), bothTop(xm, ym), bothTop(xb, ym));
+        if (hT < ym + 0.03) continue;
+        if (hT < yTop) a1 = Math.asin(clamp((hT - ys) / a, 0, 1));
+        if (a1 - a0 < 1e-3) continue;
+        const x0 = cx - sg * a * Math.cos(a0), y0 = ys + a * Math.sin(a0), x1 = cx - sg * a * Math.cos(a1), y1 = ys + a * Math.sin(a1);
+        const n0 = [sg * Math.cos(a0), -Math.sin(a0), 0], n1 = [sg * Math.cos(a1), -Math.sin(a1), 0];
+        const A = sec.P(x0, y0, v0), Bq = sec.P(x0, y0, 1), C = sec.P(x1, y1, 1), D = sec.P(x1, y1, v0);
+        if (sg > 0) B.quadS(A, Bq, C, D, n0, n0, n1, n1, { ao: 0.58, k: 0.9 }); else B.quadS(Bq, A, D, C, n0, n0, n1, n1, { ao: 0.58, k: 0.9 });
+      }
       B.lit(0);
     }
-    if (you && crown(cx) >= ys + a * 1.32) addVoussoirs(ctx, sec, cx, sg, ys, a, o);
+    if (you && bothTop(cx, ys + a) >= ys + a * 1.32) addVoussoirs(ctx, sec, cx, sg, ys, a, o);
   }
-  if (crown(0) >= ys - 0.3) bayProfile(B, sec, [[0, ys - 0.3], [0.1, ys - 0.3], [0.14, ys - 0.22], [0.14, ys], [0, ys]], -pw / 2 - 0.02, pw / 2 + 0.02, { k: 0.97 });
-  if (ring.col && o.col !== false && crown(0) >= yw) {
+  if (bothTop(0, ys - 0.3) >= ys - 0.3) bayProfile(B, sec, [[0, ys - 0.3], [0.1, ys - 0.3], [0.14, ys - 0.22], [0.14, ys], [0, ys]], -pw / 2 - 0.02, pw / 2 + 0.02, { k: 0.97 });
+  if (ring.col && o.col !== false && bothTop(0, yw - 0.3) >= yw) {
     const r = [0.44, 0.42, 0.4][L];
     if (L === 0) {
       B.box(-0.74, y0, -0.2, 0.74, y0 + 0.44, 0.64, { ks: 0.95 });
@@ -6265,13 +6302,21 @@ function arcadeBay(ctx, sec, ring, L, o) {
         B.box(xa, y0, -0.34, xb, y0 + 1.12, -0.02, { px: false, nx: false, ks: 0.93, bottom: true });
       }
     }
-    entablature(B, sec, yw, yt, -w / 2, w / 2, { k: 1 });
-    // inner face of the entablature (seen from the gallery)
-    panelFace(B, sec.P(w / 2, yw, 1), sec.P(-w / 2, yw, 1), sec.P(-w / 2, yt, 1), sec.P(w / 2, yt, 1), { U: w, Y0: yw, Y1: yt, course: 0.88, block: 1.5, seed: seed + 201, tone: 0.07, ao: 0.72, edges: { l: false, r: false, b: false, t: false } });
+    // entablature: only over the blocks whose wall still reaches it; both ends are closed
+    const ep = [[0, yw], [0.10, yw], [0.10, yw + 0.36], [0.16, yw + 0.36], [0.16, yw + 0.70], [0.16, yw + (yt - yw) * 0.68], [0.26, yw + (yt - yw) * 0.68], [0.34, yw + (yt - yw) * 0.74], [0.64, yw + (yt - yw) * 0.82], [0.64, yt - 0.04], [0, yt]];
+    for (const [xa, xb] of topRuns(o.top, w, yt, y0, yw)) {
+      entablature(B, sec, yw, yt, xa, xb, { k: 1 });
+      profileCap(B, sec, ep, xa, -1, { k: 0.95 }); profileCap(B, sec, ep, xb, 1, { k: 0.95 });
+      // inner face of the entablature (seen from the gallery)
+      panelFace(B, sec.P(xb, yw, 1), sec.P(xa, yw, 1), sec.P(xa, yt, 1), sec.P(xb, yt, 1), { U: xb - xa, Y0: yw, Y1: yt, course: 0.88, block: 1.5, seed: seed + 201, tone: 0.07, ao: 0.72, edges: { l: false, r: false, b: false, t: false } });
+    }
   } else if (o.cornice !== false && crown(0) >= yt) {
     const pr = [[0, yw], [0.12, yw], [0.12, yw + 0.32], [0.3, yw + 0.44], [0.3, yt], [0, yt]];
-    bayProfile(B, sec, pr, -w / 2, w / 2, { k: 0.97 });
-    if (o.back !== false) bayProfile(B, sec, pr, -w / 2, w / 2, { k: 0.9, ao: 0.7 }, true);
+    for (const [xa, xb] of topRuns(o.top, w, yt, y0, yw)) {
+      bayProfile(B, sec, pr, xa, xb, { k: 0.97 });
+      profileCap(B, sec, pr, xa, -1, { k: 0.93 }); profileCap(B, sec, pr, xb, 1, { k: 0.93 });
+      if (o.back !== false) { bayProfile(B, sec, pr, xa, xb, { k: 0.9, ao: 0.7 }, true); profileCap(B, sec, pr, xa, -1, { k: 0.86, ao: 0.7 }); profileCap(B, sec, pr, xb, 1, { k: 0.86, ao: 0.7 }); }
+    }
   }
   if (o.topFace && crown(0) >= yt) oquad(B, sec.P(-w / 2, yt, 0), sec.P(-w / 2, yt, 1), sec.P(w / 2, yt, 1), sec.P(w / 2, yt, 0), [0, 1, 0], { k: 0.92, ao: 0.95 });
 }
@@ -6285,10 +6330,13 @@ function atticBay(ctx, phi1, phi2, o) {
   const expo = maxY ? { map: (u, y, t) => P(u - w / 2, y, t), T, band: 0.5, stone: ctx.B.trav, core: ctx.B.core, k: 1 } : null;
   const full = !maxY;
   B.color(C.trav, 1.0);
-  if (full || maxY(0) > yp + 0.3) bayProfile(B, sec, [[0, yb], [0.14, yb], [0.14, yp - 0.2], [0.2, yp - 0.1], [0.2, yp], [0, yp]], -w / 2, w / 2, { k: 0.98 });
+  const podium = { U: w, Y0: yb, Y1: yp, course: yp - yb, block: 1.5, tone: 0.08, edges: { l: false, r: false, b: false, t: false } };
+  if (full) bayProfile(B, sec, [[0, yb], [0.14, yb], [0.14, yp - 0.2], [0.2, yp - 0.1], [0.2, yp], [0, yp]], -w / 2, w / 2, { k: 0.98 });
+  else panelFace(B, P(-w / 2, yb, 0), P(w / 2, yb, 0), P(w / 2, yp, 0), P(-w / 2, yp, 0), Object.assign({ seed: o.seed + 5, maxY: lim, expose: expo }, podium));
+  panelFace(B, P(w / 2, yb, 1), P(-w / 2, yb, 1), P(-w / 2, yp, 1), P(w / 2, yp, 1), Object.assign({ seed: o.seed + 6, maxY: lim ? (u) => maxY(w / 2 - u) : null, ao: 0.82 }, podium));
   const win = o.window && full ? [{ u0: w / 2 - 0.95, u1: w / 2 + 0.95, y0: yp + 2.0, y1: yp + 4.7 }] : [];
   panelFace(B, P(-w / 2, yp, 0), P(w / 2, yp, 0), P(w / 2, yq, 0), P(-w / 2, yq, 0), { U: w, Y0: yp, Y1: yq, course: 0.9, block: 1.5, seed: o.seed, holes: win, edges: { l: false, r: false, b: false, t: false }, maxY: lim, expose: expo });
-  panelFace(B, P(w / 2, yb, 1), P(-w / 2, yb, 1), P(-w / 2, yq, 1), P(w / 2, yq, 1), { U: w, Y0: yb, Y1: yq, course: 0.9, block: 1.5, seed: o.seed + 9, holes: win, edges: { l: false, r: false, b: false, t: false }, maxY: lim ? (u) => maxY(w / 2 - u) : null, ao: 0.82 });
+  panelFace(B, P(w / 2, yp, 1), P(-w / 2, yp, 1), P(-w / 2, yq, 1), P(w / 2, yq, 1), { U: w, Y0: yp, Y1: yq, course: 0.9, block: 1.5, seed: o.seed + 9, holes: win, edges: { l: false, r: false, b: false, t: false }, maxY: lim ? (u) => maxY(w / 2 - u) : null, ao: 0.82 });
   if (win.length) {
     // reveals of the recessed window, cut right through the wall's thickness
     const u0 = win[0].u0, u1 = win[0].u1, v0 = win[0].y0, v1 = win[0].y1;
@@ -6333,36 +6381,117 @@ function remnantH(k, x, w, attic) {
   return Math.max(2.4, Math.round((base + jit) / 0.88) * 0.88);
 }
 const jag = (x, seed, amp) => (hash2(Math.floor((x + 60) / 1.5), seed) - 0.3) * amp;
+const jagU = (x, seed, amp) => hash2(Math.floor((x + 60) / 1.5), seed) * amp;
+// highest (max = true) or lowest value of a top profile over the last 1.6 m of a bay; null where the storey is absent
+function topAt(fn, x0, dx, max) {
+  let m = null;
+  for (let i = 0; i < 3; i++) { const v = fn(x0 + dx * i); if (v !== null && (m === null || (max ? v > m : v < m))) m = v; }
+  return m;
+}
+// x-ranges of the blocks of the top course whose wall still reaches height yt (the whole bay when top is not given)
+function topRuns(top, w, yt, Y0, Y1) {
+  if (!top) return [[-w / 2, w / 2]];
+  const rows = Math.max(1, Math.round((Y1 - Y0) / 0.88)), cuts = bondCuts(w, 1.5, rows - 1), runs = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const t = top((cuts[i] + cuts[i + 1]) / 2 - w / 2);
+    if (t === null || t < yt - 0.01) continue;
+    const a = cuts[i] - w / 2, b = cuts[i + 1] - w / 2, last = runs[runs.length - 1];
+    if (last && Math.abs(last[1] - a) < 1e-9) last[1] = b; else runs.push([a, b]);
+  }
+  return runs;
+}
+// End face of a moulding profile (z, y) at the plane x, looking towards `side`.
+function profileCap(B, sec, prof, x, side, o) {
+  const P = sec.P, T = sec.T, a = P(x, prof[0][1], -prof[0][0] / T);
+  for (let i = 1; i < prof.length - 1; i++) {
+    const b = P(x, prof[i][1], -prof[i][0] / T), c = P(x, prof[i + 1][1], -prof[i + 1][0] / T);
+    oquad(B, a, b, c, c, [side, 0, 0], o);
+  }
+}
+// Masonry cross-section on the end plane of a wall: dressed stone faces with the rough core between them, course by
+// course so that it follows the ragged top exactly.  The end plane of an arcade bay passes through the middle of an
+// arch (o.arch): there the section exists above the crown, and below the springing only where the neighbouring bay's
+// pier is missing (o.pier).
+function endCap(ctx, sec, side, y0, y1, o) {
+  o = o || {};
+  const P = sec.P, w = sec.w, x = side * w / 2, ref = [side, 0, 0], ts = Math.min(0.5, o.band || 0.5) / sec.T;
+  const St = o.stone || ctx.B.trav, Co = o.core || ctx.B.core;
+  St.color(o.color || C.trav, 0.96);
+  Co.color(C.core, 0.95);
+  const crown = o.arch ? o.arch.ys + o.arch.a : -Infinity, pierTo = o.arch ? (o.pier ? o.arch.ys : -Infinity) : Infinity;
+  const Y0 = o.Y0 === undefined ? y0 : o.Y0, Y1 = o.Y1 === undefined ? y1 : o.Y1;
+  const rows = Math.max(1, Math.round((Y1 - Y0) / (o.course || 0.88))), hRow = (Y1 - Y0) / rows;
+  const band = (ya, yb) => {
+    if (yb - ya < 0.05) return;
+    for (const [t0, t1, Bd, kk] of [[0, ts, St, 1.0], [ts, 1 - ts, Co, 0.96], [1 - ts, 1, St, 1.0]]) oquad(Bd, P(x, ya, t0), P(x, ya, t1), P(x, yb, t1), P(x, yb, t0), ref, { k: kk, ao: 0.88 });
+  };
+  if (Y0 - y0 > 0.05) {                       // the zone below the coursed panel (the attic's podium)
+    const top = o.top ? o.top(side * (w / 2 - 0.75)) : y1;
+    if (top !== null) band(y0, Math.min(Y0, top));
+  }
+  for (let r = 0; r < rows; r++) {
+    const ya = Y0 + r * hRow, yb = ya + hRow;
+    // the block that ends on this plane in this course: its top decides how high the section goes
+    const cuts = bondCuts(w, 1.5, r), uc = side > 0 ? (cuts[cuts.length - 2] + w) / 2 : cuts[1] / 2;
+    const top = o.top ? o.top(uc - w / 2) : y1;
+    if (top === null) continue;
+    if (ya < pierTo - 1e-6) band(ya, Math.min(yb, pierTo, top));
+    if (yb > crown + 1e-6) band(Math.max(ya, crown), Math.min(yb, top));
+  }
+}
 
-// One bay of an annular gallery: barrel vault, floor slab above, exposed edges.
+// One bay of an annular gallery between two rings.  The barrel vault and the floor slab of the storey above exist
+// only where both walls reach them; every stop is closed with a masonry cross-section.
+//   o: { vault(x), slab(x), contL, contR (vault continues into the neighbouring bay), slabL, slabR, topO(x), topI(x), covered, aoF }
 function galleryBay(ctx, sec, L, o) {
-  const P = sec.P, w = sec.w, T = sec.T, ys = LV.spring[L], y1 = LV.floor[L + 1], n = 8, Rv = T / 2;
+  const P = sec.P, w = sec.w, T = sec.T, ys = LV.spring[L], y1 = LV.floor[L + 1], n = 8, Rv = T / 2, yS = y1 - 0.45;
   const pt = (v) => [ys + Rv * Math.sin(Math.PI * v), v];
-  const Bc = ctx.B.core;
-  if (o.vault) {
+  const Bc = ctx.B.core, Bb = ctx.B.brick, Bp = ctx.B.pave;
+  const runsOf = (fn) => {
+    const runs = [];
+    for (let x0 = -w / 2; x0 < w / 2 - 1e-6; x0 += 0.5) {
+      const x1 = Math.min(w / 2, x0 + 0.5), last = runs[runs.length - 1];
+      if (fn((x0 + x1) / 2)) { if (last && Math.abs(last[1] - x0) < 1e-6) last[1] = x1; else runs.push([x0, x1]); }
+    }
+    return runs;
+  };
+  const stops = (fn, cL, cR) => (x, sg) => !(Math.abs(x - sg * w / 2) < 1e-6 ? (sg < 0 ? cL : cR) : fn(x + sg * 0.25));
+  const vaultStop = stops(o.vault, o.contL, o.contR), slabStop = stops(o.slab, o.slabL, o.slabR);
+  for (const [xa, xb] of runsOf(o.vault)) {
     Bc.color(C.core, 0.95); Bc.lit(1);
     for (let j = 0; j < n; j++) {
       const v0 = j / n, v1 = (j + 1) / n, p0 = pt(v0), p1 = pt(v1), bm = Math.PI * (v0 + v1) / 2;
-      oquad(Bc, P(-w / 2, p0[0], p0[1]), P(w / 2, p0[0], p0[1]), P(w / 2, p1[0], p1[1]), P(-w / 2, p1[0], p1[1]), [0, -Math.sin(bm), (2 / Math.PI) * (bm - Math.PI / 2)], { ao: 0.5, k: 0.9 });
+      oquad(Bc, P(xa, p0[0], p0[1]), P(xb, p0[0], p0[1]), P(xb, p1[0], p1[1]), P(xa, p1[0], p1[1]), [0, -Math.sin(bm), (2 / Math.PI) * (bm - Math.PI / 2)], { ao: 0.5, k: 0.9 });
     }
     Bc.lit(0);
-  }
-  if (o.floor) {
-    ctx.B.pave.color(C.pave, 0.9);
-    oquad(ctx.B.pave, P(-w / 2, y1, 0), P(-w / 2, y1, 1), P(w / 2, y1, 1), P(w / 2, y1, 0), [0, 1, 0], { ao: o.aoF === undefined ? 0.72 : o.aoF });
-  }
-  const Bb = ctx.B.brick;
-  Bb.color(C.brick, 0.9);
-  if (o.edge) oquad(Bb, P(-w / 2, ys, 0), P(w / 2, ys, 0), P(w / 2, y1, 0), P(-w / 2, y1, 0), [0, 0, 1], { ao: 0.85 });
-  for (const sg of [-1, 1]) {
-    if (!(sg < 0 ? o.endL : o.endR)) continue;
-    // cross-section of the vault at the end of a run
-    const x = sg * w / 2;
-    for (let j = 0; j < n; j++) {
-      const p0 = pt(j / n), p1 = pt((j + 1) / n);
-      oquad(Bb, P(x, y1, 0.5), P(x, p0[0], p0[1]), P(x, p1[0], p1[1]), P(x, y1, 0.5), [sg, 0, 0], { ao: 0.85 });
+    for (const [x, sg] of [[xa, -1], [xb, 1]]) {
+      if (!vaultStop(x, sg)) continue;
+      // cross-section of the vault where it stops: the masonry between the vault and the slab
+      Bb.color(C.brick, 0.9);
+      for (let j = 0; j < n; j++) {
+        const p0 = pt(j / n), p1 = pt((j + 1) / n);
+        oquad(Bb, P(x, p0[0], p0[1]), P(x, p1[0], p1[1]), P(x, yS, p1[1]), P(x, yS, p0[1]), [sg, 0, 0], { ao: 0.85 });
+      }
     }
-    oquad(Bb, P(x, y1, 0), P(x, y1, 1), P(x, ys, 1), P(x, ys, 0), [sg, 0, 0], { ao: 0.85 });
+  }
+  for (const [xa, xb] of runsOf(o.slab)) {
+    // the floor of the storey above is a slab with real thickness: paving on top, concrete beneath
+    if (!o.covered) { Bp.color(C.pave, 0.9); oquad(Bp, P(xa, y1, 0), P(xa, y1, 1), P(xb, y1, 1), P(xb, y1, 0), [0, 1, 0], { ao: o.aoF === undefined ? 0.72 : o.aoF }); }
+    Bc.color(C.core, 0.8);
+    oquad(Bc, P(xa, yS, 0), P(xa, yS, 1), P(xb, yS, 1), P(xb, yS, 0), [0, -1, 0], { ao: 0.5 });
+    for (const [x, sg] of [[xa, -1], [xb, 1]]) {
+      if (!slabStop(x, sg)) continue;
+      Bb.color(C.brick, 0.9);
+      oquad(Bb, P(x, yS, 0), P(x, yS, 1), P(x, y1, 1), P(x, y1, 0), [sg, 0, 0], { ao: 0.85 });
+    }
+    // the slab's edges show wherever the wall it rests on stops below its top
+    Bb.color(C.brick, 0.9);
+    for (let x0 = xa; x0 < xb - 1e-6; x0 += 0.5) {
+      const x1 = Math.min(xb, x0 + 0.5), xm = (x0 + x1) / 2;
+      const to = o.topO(xm), ti = o.topI(xm);
+      if (to !== null && to < y1 - 0.02) oquad(Bb, P(x0, Math.max(yS, to), 0), P(x1, Math.max(yS, to), 0), P(x1, y1, 0), P(x0, y1, 0), [0, 0, 1], { ao: 0.85 });
+      if (ti !== null && ti < y1 - 0.02) oquad(Bb, P(x0, Math.max(yS, ti), 1), P(x1, Math.max(yS, ti), 1), P(x1, y1, 1), P(x0, y1, 1), [0, 0, -1], { ao: 0.85 });
+    }
   }
 }
 
@@ -6574,12 +6703,13 @@ function buildHypogeum(ctx) {
       else { const mid = (za + zb) / 2; box(x - 0.28, x + 0.28, Math.min(za, mid - 0.5), Math.max(za, mid - 0.5), yF, h, k); box(x - 0.28, x + 0.28, Math.min(zb, mid + 0.5), Math.max(zb, mid + 0.5), yF, h - 0.5, k); }
     }
   }
-  // reconstructed arena deck at the east end: planks on joists, a supported lip at its edge
-  const yd = Y.deck, xD = 12.5;
+  // reconstructed arena deck at the west end: planks on joists, a supported lip at its edge.
+  // (The afternoon sun stands in the west, so the deck throws its shadow across the open passages to the east.)
+  const yd = Y.deck, xD = -18;
   const zEdge = (x) => AB * Math.sqrt(Math.max(0, 1 - (x / AA) * (x / AA))) - 0.03;
   const UP = [0, 1, 0];
-  for (let x = xD; x < AA - 0.05; x += 0.3) {
-    const xb = Math.min(AA - 0.02, x + 0.3), za = zEdge(x), zb = zEdge(xb);
+  for (let x = -AA + 0.02; x < xD - 1e-3; x += 0.3) {
+    const xb = Math.min(xD, x + 0.3), za = zEdge(x), zb = zEdge(xb);
     if (za < 0.15) continue;
     Bw.color(C.wood, 0.88 + rnd() * 0.22);
     oquad(Bw, [x, yd, za], [x, yd, -za], [xb, yd, -zb], [xb, yd, zb], UP, { ao: 1 });
@@ -6588,8 +6718,8 @@ function buildHypogeum(ctx) {
   Bw.color(C.woodDark, 0.8);
   for (const zw of zs) for (const sg of [1, -1]) {
     const z = zw * sg, xm = Math.min(xMax(z), AA - 1);
-    if (xm < xD + 0.5) continue;
-    Bw.box(xD, yd - 0.44, z - 0.24, xm, yd - 0.1, z + 0.24, { bottom: true, ao: 0.5 });
+    if (xm < -xD + 0.5) continue;
+    Bw.box(-xm, yd - 0.44, z - 0.24, xD, yd - 0.1, z + 0.24, { bottom: true, ao: 0.5 });
   }
   const ze = zEdge(xD);
   Bw.color(C.woodDark, 0.95);
@@ -6600,13 +6730,14 @@ function buildHypogeum(ctx) {
     if (Math.abs(z) > ze - 0.6) continue;
     Bi.box(xD - 0.14, yF, z - 0.14, xD + 0.14, yd - 0.52, z + 0.14, { top: false, ao: 0.6 });
   }
-  // railing along the edge of the deck
-  for (let z = -ze + 0.5; z <= ze - 0.4; z += 2.2) Bi.box(xD + 0.24, yd, z - 0.035, xD + 0.31, yd + 1.05, z + 0.035, { ao: 0.9 });
-  Bi.box(xD + 0.23, yd + 1.02, -ze + 0.4, xD + 0.32, yd + 1.09, ze - 0.4, { bottom: true, ao: 0.9 });
-  Bi.box(xD + 0.245, yd + 0.52, -ze + 0.4, xD + 0.305, yd + 0.57, ze - 0.4, { bottom: true, ao: 0.9 });
+  // railing along the open edge of the deck (left open where the walkway joins it)
+  const zr0 = -ze + 2.9, zr1 = ze - 0.4;
+  for (let z = zr0; z <= zr1; z += 2.2) Bi.box(xD - 0.31, yd, z - 0.035, xD - 0.24, yd + 1.05, z + 0.035, { ao: 0.9 });
+  Bi.box(xD - 0.32, yd + 1.02, zr0 - 0.1, xD - 0.23, yd + 1.09, zr1 + 0.1, { bottom: true, ao: 0.9 });
+  Bi.box(xD - 0.305, yd + 0.52, zr0 - 0.1, xD - 0.245, yd + 0.57, zr1 + 0.1, { bottom: true, ao: 0.9 });
 
-  // visitor walkway along the north side of the arena, at the deck level
-  const ph0 = 186 * DEG, ph1 = Math.acos(xD / AA) + TAU, n = 44, pts = [];
+  // visitor walkway along the north side of the arena, at the deck level, from the deck round to the east end
+  const ph0 = TAU - Math.acos(xD / (AA - 1.45)), ph1 = ph0 + 176 * DEG, n = 44, pts = [];
   const ell2 = (inset, ph) => [(AA - inset) * Math.cos(ph), (AB - inset) * Math.sin(ph)];
   for (let i = 0; i <= n; i++) {
     const ph = lerp(ph0, ph1, i / n), o = ell2(0.35, ph), inn = ell2(2.55, ph);
@@ -6642,81 +6773,146 @@ function buildColosseum(ctx) {
   const frame = (M, fn) => { for (const k in B) B[k].push(M); fn(); for (const k in B) B[k].pop(); };
   const secOf = (k, r) => sector(BAY.arch[k], BAY.arch[(k + 1) % N], RINGS[r].d0, RINGS[r].d1);
 
+  const storeyBase = (L) => (L === 0 ? Y.floor : LV.top[L - 1]);
+  // top profile of each storey of a ring at a bay-local x (null where that storey is missing): used to build the wall
+  // and to close its ends.  Every arch keeps at least a metre of wall above its crown.
+  const outerTop = (k, L, x, w) => {
+    if (!R1any(k)) return null;
+    if (R1full(k)) return LV.top[L];
+    const h = remnantH(k, x, w), y0 = storeyBase(L);
+    const t = L < 2 && h > LV.top[L] ? LV.top[L] : h;         // the storey below always reaches the foot of the storey above
+    return t > y0 + 0.12 ? t : null;
+  };
+  const innerTop = (r, k, L, x, w) => {
+    if (L === 0) return LV.top[0];
+    const north = isNorth(k);
+    if (L === 2) { if (!north || r >= 3) return null; return LV.top[2] - 0.3 - jagU(x, r * 70 + k, 2.4); }
+    const l2 = r === 1 ? R2l2(k) : r === 2 ? R3l2(k) : R4l2(k);
+    if (!l2) return null;
+    if (north) return LV.top[1];
+    if (r === 3 && k === 19) return 22.7 - 9.6 * smoothstep(-0.7, 0.9, -x / (w / 2)) + jag(x, 77, 1.2);
+    if (r === 3 && k === 25) return 20.6 + jag(x, 175, 1.1);
+    return 21.6 + jag(x, r * 50 + k, 1.6);
+  };
+  const prof = (fn) => (x) => { const t = fn(x); return t === null ? -1e3 : t; };
+  // close the end of storey L of a ring wherever it rises above its neighbour's
+  const capStorey = (r, k, L, top, y0, a) => {
+    const sec = secOf(k, r), w = sec.w;
+    for (const side of [-1, 1]) {
+      const n = (k + side + N) % N, wn = secOf(n, r).w;
+      const yH = topAt(top, side * w / 2, -side * 0.8, true);
+      if (yH === null) continue;
+      const yL = topAt((x) => innerTop(r, n, L, x, wn), -side * wn / 2, side * 0.8, false);
+      endCap(ctx, sec, side, yL === null ? y0 : yL, yH, { arch: { ys: LV.spring[L], a }, pier: yL === null || yL < LV.spring[L] - 0.02, top, Y0: y0, Y1: LV.colTop[L], color: r === 0 ? C.trav : C.travGrey });
+    }
+  };
+
   // ── ring 1: the outer wall (north sector) and its ragged ends ──
   for (let k = 0; k < N; k++) {
     if (!R1any(k)) continue;
-    const rem = !R1full(k), sec = secOf(k, 0);
-    const H = rem ? (x) => remnantH(k, x, sec.w) : null;
+    const rem = !R1full(k), sec = secOf(k, 0), w = sec.w;
     frame(COLM.clone().multiply(sec.M), () => {
-      for (let L = 0; L < 3; L++) arcadeBay(ctx, sec, RINGS[0], L, { seed: 100 + k * 7 + L, maxY: H, expose: rem, vous: true, col: true, color: C.trav, k: 1, lamp: 1, aoB: 0.72 });
+      for (let L = 0; L < 3; L++) {
+        const top = (x) => outerTop(k, L, x, w);
+        arcadeBay(ctx, sec, RINGS[0], L, { seed: 100 + k * 7 + L, maxY: rem ? prof(top) : null, top: rem ? top : null, expose: rem, vous: true, col: true, color: C.trav, k: 1, lamp: 1, aoB: 0.72 });
+        capStorey(0, k, L, top, storeyBase(L), RINGS[0].a * w / COL.bayW);
+      }
     });
   }
-  const attic = (p1, p2, o) => { const s = sector(p1, p2, 0, 2.0); frame(COLM.clone().multiply(s.M), () => atticBay(ctx, p1, p2, o)); };
-  for (let k = 46; k <= 75; k++) attic(BAY.pier[k - 1], BAY.pier[k], { seed: 500 + k, window: k % 2 === 0 });
-  attic(BAY.arch[45], BAY.pier[45], { seed: 545, window: false, half: 1 });
-  attic(BAY.pier[75], BAY.arch[76], { seed: 576, window: false, half: -1 });
-  for (const k of [76, 77, 44, 43]) {
-    const s = sector(BAY.pier[k - 1], BAY.pier[k], 0, 2.0);
-    attic(BAY.pier[k - 1], BAY.pier[k], { seed: 600 + k, maxY: (x) => remnantH(k, x, s.w, true) });
+  // attic storey: half bays at each end of the intact run, then the ragged remainder
+  const att = [{ p1: BAY.arch[45], p2: BAY.pier[45], o: { seed: 545, window: false, half: 1 }, full: true }];
+  for (let k = 46; k <= 75; k++) att.push({ p1: BAY.pier[k - 1], p2: BAY.pier[k], o: { seed: 500 + k, window: k % 2 === 0 }, full: true });
+  att.push({ p1: BAY.pier[75], p2: BAY.arch[76], o: { seed: 576, window: false, half: -1 }, full: true });
+  for (const k of [76, 77, 44, 43]) att.push({ p1: BAY.pier[k - 1], p2: BAY.pier[k], o: { seed: 600 + k }, full: false, k });
+  for (const a of att) {
+    a.sec = sector(a.p1, a.p2, 0, 2.0);
+    a.top = a.full ? () => LV.atticTop : (x) => { const h = remnantH(a.k, x, a.sec.w, true); return h > LV.top[2] + 0.12 ? h : null; };
+    frame(COLM.clone().multiply(a.sec.M), () => atticBay(ctx, a.p1, a.p2, a.full ? a.o : Object.assign({ maxY: prof(a.top) }, a.o)));
   }
+  att.forEach((a, i) => {
+    for (const side of [-1, 1]) {
+      const nb = att[i + side];
+      if (nb && Math.abs(nb.p1 - a.p1) < 1e-9) continue;           // two half bays sharing one radial line
+      const yH = topAt(a.top, side * a.sec.w / 2, -side * 0.8, true);
+      if (yH === null) continue;
+      const yL = nb ? topAt(nb.top, -side * nb.sec.w / 2, side * 0.8, false) : null;
+      frame(COLM.clone().multiply(a.sec.M), () => endCap(ctx, a.sec, side, yL === null ? LV.top[2] : yL, yH, { top: a.top, Y0: LV.atticPod, Y1: LV.atticPil, course: 0.9 }));
+      if (a.full) {
+        // end faces of the crowning entablature and of the podium moulding where the intact run stops
+        const h = LV.atticTop - LV.atticPil, yq = LV.atticPil, yp = LV.atticPod, yb = LV.top[2];
+        const ep = [[0, yq], [0.10, yq], [0.10, yq + 0.36], [0.16, yq + 0.36], [0.16, yq + 0.70], [0.16, yq + h * 0.68], [0.26, yq + h * 0.68], [0.34, yq + h * 0.74], [0.64, yq + h * 0.82], [0.64, LV.atticTop - 0.04], [0, LV.atticTop]];
+        const pp = [[0, yb], [0.14, yb], [0.14, yp - 0.2], [0.2, yp - 0.1], [0.2, yp], [0, yp]];
+        frame(COLM.clone().multiply(a.sec.M), () => { profileCap(ctx.B.trav, a.sec, ep, side * a.sec.w / 2, side, { k: 0.95 }); profileCap(ctx.B.trav, a.sec, pp, side * a.sec.w / 2, side, { k: 0.95 }); });
+      }
+    }
+  });
 
   // ── inner rings ──
   for (let r = 1; r < 4; r++) {
     const ring = RINGS[r];
     for (let k = 0; k < N; k++) {
-      const sec = secOf(k, r), north = isNorth(k), open = !north;     // open: the galleries behind are roofless
+      const sec = secOf(k, r), w = sec.w, north = isNorth(k), open = !north;     // open: the galleries behind are roofless
       const l2 = r === 1 ? R2l2(k) : r === 2 ? R3l2(k) : R4l2(k);
       const aoF = open ? 0.92 : 0.62, aoB = open ? 0.92 : 0.6;
+      const top1 = (x) => innerTop(r, k, 1, x, w), top2 = (x) => innerTop(r, k, 2, x, w);
       frame(COLM.clone().multiply(sec.M), () => {
         arcadeBay(ctx, sec, ring, 0, { seed: 1000 * r + k * 5, vous: r === 1 || (r === 2 && open), color: C.travGrey, k: 0.97, aoF, aoB, lamp: open ? 0 : 1, topFace: !l2 });
         if (l2) {
-          let H = null;
-          if (north) H = null;
-          else if (r === 3 && k === 19) H = (x) => 22.7 - 9.6 * smoothstep(-0.7, 0.9, -x / (sec.w / 2)) + jag(x, 77, 1.2);
-          else if (r === 3 && k === 25) H = (x) => 20.6 + jag(x, 175, 1.1);
-          else H = (x) => 20.4 + jag(x, r * 50 + k, 2.2);
-          arcadeBay(ctx, sec, ring, 1, { seed: 1000 * r + k * 5 + 2, vous: r === 3 && k === 25, color: C.travGrey, k: 0.95, aoF, aoB, lamp: open ? 0 : 1, maxY: H, expose: !north, cornice: north });
-          if (r === 3 && k === 25) {
+          const special = r === 3 && k === 25, ragged = !north;
+          arcadeBay(ctx, sec, ring, 1, { seed: 1000 * r + k * 5 + 2, vous: special, color: C.travGrey, k: 0.95, aoF, aoB, lamp: open ? 0 : 1, maxY: ragged ? prof(top1) : null, top: ragged ? top1 : null, expose: ragged, cornice: north, topFace: !north || r === 3 });
+          if (special) {
             // the arch at the far end of this bay is broken off at its crown: close the cut with stone, core and stone
-            const P = sec.P, x = sec.w / 2, a = ring.a * sec.w / COL.bayW, y0 = LV.spring[1] + a, y1 = Math.min(LV.top[1], H(x - 0.05)), ts = 0.5 / sec.T;
+            const P = sec.P, x = sec.w / 2, a = ring.a * w / COL.bayW, y0 = LV.spring[1] + a, y1 = Math.min(LV.top[1], top1(x - 0.05)), ts = 0.5 / sec.T;
             for (const [t0, t1, Bd, kk] of [[0, ts, B.trav, 1.0], [ts, 1 - ts, B.core, 0.96], [1 - ts, 1, B.trav, 1.0]]) oquad(Bd, P(x, y0, t0), P(x, y0, t1), P(x, y1, t1), P(x, y1, t0), [1, 0, 0], { k: kk, ao: 0.86 });
           }
+          capStorey(r, k, 1, top1, LV.top[0], ring.a * w / COL.bayW);
         }
         if (north && r < 3) {
-          // third order: the arcade stands in the terrace, its top ragged
-          arcadeBay(ctx, sec, ring, 2, { seed: 1000 * r + k * 5 + 3, vous: false, color: C.travGrey, k: 0.93, aoF: 0.8, aoB: 0.8, lamp: 0, maxY: (x) => Math.min(LV.top[2], LV.terrace + 9.0 + jag(x, r * 70 + k, 4.6)), expose: true, cornice: false });
+          // third order: the arcade stands on the terrace, its top ragged but always above the arches
+          arcadeBay(ctx, sec, ring, 2, { seed: 1000 * r + k * 5 + 3, vous: false, color: C.travGrey, k: 0.93, aoF: 0.8, aoB: 0.8, lamp: 0, maxY: prof(top2), top: top2, expose: true, cornice: false });
+          capStorey(r, k, 2, top2, LV.top[1], ring.a * w / COL.bayW);
         }
       });
     }
   }
 
-  // ── galleries ──
+  // ── galleries: vault and floor exist only where both the walls they spring from still reach them ──
   const gal = [[RINGS[0].d1, RINGS[1].d0], [RINGS[1].d1, RINGS[2].d0], [RINGS[2].d1, RINGS[3].d0]];
+  const galSec = (kk, g) => sector(BAY.arch[kk], BAY.arch[(kk + 1) % N], gal[g][0], gal[g][1]);
   for (let g = 0; g < 3; g++) {
+    const topO = (kk, L, x) => { const w = secOf(kk, g).w; return g === 0 ? outerTop(kk, L, x, w) : innerTop(g, kk, L, x, w); };
+    const topI = (kk, L, x) => innerTop(g + 1, kk, L, x, secOf(kk, g + 1).w);
     for (let k = 0; k < N; k++) {
-      const sec = sector(BAY.arch[k], BAY.arch[(k + 1) % N], gal[g][0], gal[g][1]);
-      const north = isNorth(k);
-      let l1, l2;
-      if (g === 0) { l1 = R1any(k); l2 = R1full(k) || k === 44 || k === 76; }
-      else { l1 = g === 1 ? R2l2(k) : R3l2(k); l2 = north; }
-      const bare = g === 0 && !R1any(k);          // outer wall missing: the gallery's edge is exposed
-      frame(COLM.clone().multiply(sec.M), () => {
-        galleryBay(ctx, sec, 0, { vault: l1, floor: l1, edge: bare && l1, endL: bare && l1 && !R1any((k + N - 1) % N), endR: bare && l1 && !R1any((k + 1) % N), aoF: north || g === 0 ? 0.7 : 0.9 });
-        if (l2) galleryBay(ctx, sec, 1, { vault: true, floor: true, edge: g === 0 && !R1full(k), aoF: 0.7 });
-      });
+      const sec = galSec(k, g), prev = (k + N - 1) % N, next = (k + 1) % N, north = isNorth(k);
+      const wp = galSec(prev, g).w, wn = galSec(next, g).w;
+      for (let L = 0; L < 2; L++) {
+        const crown = LV.spring[L] + sec.T / 2, yS = LV.floor[L + 1] - 0.45;
+        const O = (x) => topO(k, L, x), I = (x) => topI(k, L, x);
+        const reach = (x, h) => { const a = O(x), b = I(x); return a !== null && b !== null && a >= h && b >= h; };
+        const vault = (x) => reach(x, crown - 0.05), slab = (x) => reach(x, yS - 0.02);
+        // the neighbouring bay at each shared radial line: -x side is bay k+1 (its +x end), +x side is bay k-1 (its -x end)
+        const nb = (kk, x, h) => { const a = topO(kk, L, x), b = topI(kk, L, x); return a !== null && b !== null && a >= h && b >= h; };
+        const o = {
+          vault, slab, topO: O, topI: I, covered: L === 1 && k >= 45 && k <= 75,
+          contL: nb(next, wn / 2 - 0.25, crown - 0.05), contR: nb(prev, -wp / 2 + 0.25, crown - 0.05),
+          slabL: nb(next, wn / 2 - 0.25, yS - 0.02), slabR: nb(prev, -wp / 2 + 0.25, yS - 0.02),
+          aoF: L === 0 ? (north || g === 0 ? 0.7 : 0.9) : 0.7,
+        };
+        frame(COLM.clone().multiply(sec.M), () => galleryBay(ctx, sec, L, o));
+      }
     }
   }
 
-  // ── terrace behind the north wall, and its end walls ──
+  // ── terrace behind the north wall, and its coursed end walls ──
   for (let k = 45; k <= 75; k++) {
     const sec = sector(BAY.arch[k], BAY.arch[(k + 1) % N], RINGS[0].d1, 21.5), P = sec.P, w = sec.w;
     frame(COLM.clone().multiply(sec.M), () => {
       B.pave.color(C.pave, 0.9);
       oquad(B.pave, P(-w / 2, LV.terrace, 0), P(-w / 2, LV.terrace, 1), P(w / 2, LV.terrace, 1), P(w / 2, LV.terrace, 0), [0, 1, 0], { ao: 0.95 });
       if (k === 45 || k === 75) {
-        const sg = k === 45 ? 1 : -1, x = sg * w / 2;
-        B.brick.color(C.brick, 0.86);
-        oquad(B.brick, P(x, LV.floor[1], 0), P(x, LV.floor[1], 1), P(x, LV.terrace, 1), P(x, LV.terrace, 0), [sg, 0, 0], { ao: 0.75 });
+        const sg = k === 45 ? 1 : -1, x = sg * w / 2, c = sg > 0 ? [P(x, LV.floor[1], 0), P(x, LV.floor[1], 1), P(x, LV.terrace, 1), P(x, LV.terrace, 0)] : [P(x, LV.floor[1], 1), P(x, LV.floor[1], 0), P(x, LV.terrace, 0), P(x, LV.terrace, 1)];
+        B.brick.color(C.brick, 0.9);
+        panelFace(B.brick, c[0], c[1], c[2], c[3], { U: Math.abs(sec.T), Y0: LV.floor[1], Y1: LV.terrace, course: 0.9, block: 1.6, seed: 700 + k, tone: 0.09, bevel: 0, ao: 0.78, edges: { l: false, r: false, b: false, t: false } });
       }
     });
   }
@@ -6731,6 +6927,7 @@ function buildColosseum(ctx) {
   frame(COLM, () => buildHypogeum(ctx));
 
   const tris = {}; for (const k in B) tris[k] = B[k].triangles;
+  ctx.dbg = { secOf, outerTop, innerTop, storeyBase };
   console.log('[colosseum] triangles', JSON.stringify(tris), 'voussoirs', ctx.voussoirs.length);
 }
 
@@ -7252,12 +7449,12 @@ function buildActors(ctx) {
       const w = colWorld(lx, lz), d = colWorld(lookX, lookZ);
       bakeFigure(B, mat, col, s, w[0], wk.y, w[1], Math.atan2(-d[1], d[0]), opt);
     };
-    for (const i of [13, 29]) {
+    for (const i of [12, 27]) {
       const p = wk.pts[i], mx = (p.o[0] + p.inn[0]) / 2, mz = (p.o[1] + p.inn[1]) / 2;
-      stand(mx - 0.35, mz + 0.2, p.inn[0] - p.o[0], p.inn[1] - p.o[1], i === 13 ? looks[1] : { coat: C.coat3, trouser: C.trouser, skin: C.skin, hair: 0x5a3a22, shoe: C.shoe }, i === 13 ? 0.97 : 1.02, { armL: 0.5, elbowL: 1.25, armR: -0.1, phase: 0.4 });
+      stand(mx - 0.35, mz + 0.2, p.inn[0] - p.o[0], p.inn[1] - p.o[1], i === 12 ? looks[1] : { coat: C.coat3, trouser: C.trouser, skin: C.skin, hair: 0x5a3a22, shoe: C.shoe }, i === 12 ? 0.97 : 1.02, { armL: 0.5, elbowL: 1.25, armR: -0.1, phase: 0.4 });
     }
-    stand(15.6, 7.5, -1, 0.15, { coat: C.coat5, trouser: C.trouser2, skin: C.skin2, hair: 0x1d1714, shoe: C.shoe }, 0.96, { armR: 0.35, elbowR: 0.9, phase: 1.2 });
-    stand(19.5, -8.5, -1, -0.3, { coat: C.coat4, trouser: C.trouser, skin: C.skin, hair: C.hair, shoe: C.shoe, scarf: C.coat1 }, 1.0, { phase: 2.0 });
+    stand(-21.5, 7.5, 1, 0.15, { coat: C.coat5, trouser: C.trouser2, skin: C.skin2, hair: 0x1d1714, shoe: C.shoe }, 0.96, { armR: 0.35, elbowR: 0.9, phase: 1.2 });
+    stand(-25, -8.5, 1, -0.3, { coat: C.coat4, trouser: C.trouser, skin: C.skin, hair: C.hair, shoe: C.shoe, scarf: C.coat1 }, 1.0, { phase: 2.0 });
   }
   const S = SITE.meta;
   bakeFigure(B, mat, { coat: C.coat3, trouser: C.trouser2, skin: C.skin, hair: 0x6a4a2a, shoe: C.shoe }, 1.0, S.x + 3.5, surfaceY(S.x + 3.5, S.z + 12.2), S.z + 12.2, Math.PI / 2, { armL: 0.3, elbowL: 0.8 });
@@ -7432,7 +7629,8 @@ function makeLightRig(scene, renderer, mats, floorU) {
     scene.environmentIntensity = L.envI;
     const u = skyMat.uniforms;
     u.uZenith.value.copy(L.zenith); u.uHorizon.value.copy(L.horizon); u.uGround.value.copy(L.ground);
-    u.uSunDir.value.copy(dir); u.uSunCol.value.copy(L.sun); u.uGlow.value = L.glow; u.uCloud.value = L.cloud;
+    u.uSunDir.value.copy(dir); u.uSunCol.value.copy(L.sun); u.uGlow.value = L.glow;
+    u.uCloud.value = L.cloud * 0.3;          // the sky is only seen in reflections: keep them smooth
     SHARED.uSunTan.value = L.tan;
     SHARED.uNight.value = L.night;
     mats.lamp.emissiveIntensity = 0.05 + 4.0 * L.night;
@@ -8181,7 +8379,7 @@ function applyCamera(camera, az, el, vw, vh, zoom, panX, panY) {
       S.sim = keep.sim; S.t = keep.t; S.az = keep.az; S.auto = keep.auto; S.autoOffset = keep.off;
       return out;
     },
-    dbg: { scene, camera, renderer, rig, mats, S, ctx, base, actors, VIEW },
+    dbg: { THREE, scene, camera, renderer, rig, mats, S, ctx, base, actors, VIEW },
   };
 })();
 
