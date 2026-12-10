@@ -97,6 +97,8 @@ attention reads, which is why the single card wins here.
 Both charts and both tables are in the folder: `nanbeige-speed-vs-context.png` for the bf16 ladder and
 `nanbeige-all-numbers.png` for every number including the configuration sweep.
 
+![f16 KV on two cards vs q8 KV on one card](nanbeige-f16-vs-q8.png)
+
 
 ## Fastest configuration
 
@@ -136,6 +138,7 @@ Flash attention is worth 49 % on prefill and 33 % on decode here — leave it on
 
 - `nanbeige-speed-vs-context.png` — the bf16 two-card ladder
 - `nanbeige-all-numbers.png` — every number: both ladders and the configuration sweep
+- `nanbeige-f16-vs-q8.png` — single graphic: both ladders with peak prefill and decode boxes
 - `results.csv` — the bf16 ladder, machine-readable
 - `results-q8-one-card.csv` — the one-card q8 ladder, machine-readable
 - `config.txt` — the launch line and the sweep arms
