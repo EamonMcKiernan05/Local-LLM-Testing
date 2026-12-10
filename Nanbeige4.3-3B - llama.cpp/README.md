@@ -1,0 +1,105 @@
+# Nanbeige4.3-3B (BF16) + DFlash2 drafter — llama.cpp
+
+First speed run of the BF16 Nanbeige4.3-3B file with its own DFlash2 BF16 drafter, on the two V100s,
+from 2K up to the deepest prompt a bf16 KV cache can hold on this box.
+
+Measured 2026-12-10 on box .5 (`eamon-ai`, 192.168.1.5). Two runs per depth per corpus; the figures
+are the mean of those two.
+
+## Stack
+
+| | |
+|---|---|
+| Engine | llama.cpp build 13153 (v1.1.1-dev), commit `40bf3642b` (origin/master, 2026-12-10), from-source sm_70 build, CUDA 12.9 |
+| Target | `Nanbeige4.3-3B-BF16.gguf` — 8,343,845,472 B |
+| Drafter | `Nanbeige4.3-3B-Dflash2-BF16.gguf` — 1,749,173,472 B, `--spec-type draft-dflash2` |
+| Draft depth | `--spec-draft-n-max 7` (model card's recommendation) |
+| KV cache | `-ctk f16 -ctv f16` (llama.cpp's bf16-class cache; `-ctk bf16` measured 1 % slower) |
+| GPU split | 2× Tesla V100-32GB, `-ngl 99 -ngld 99 -fa on -ts 1,1` |
+| Batch | `-b 4096 -ub 1024` |
+| Sampling | temperature 0.6, top-p 0.95, top-k 20, min-p 0 (model card) |
+| Output | 128 tokens per run, `cache_prompt: false` |
+| Harness | `~/model-bench/bench.py --reps 1 --gen 128 --temp 0.6` for 2K–100K; a tokenizer-trimmed probe for 146K–166K (the harness corpora cannot fill those depths from one slice) |
+
+Exact launch line:
+
+```
+llama-server -m /mnt/nvme2/Nanbeige/Nanbeige4.3-3B-BF16.gguf \
+  -md /mnt/nvme2/Nanbeige/Nanbeige4.3-3B-Dflash2-BF16.gguf \
+  --spec-type draft-dflash2 --spec-draft-n-max 7 \
+  -ngl 99 -ngld 99 -fa on -ts 1,1 -ctk f16 -ctv f16 -b 4096 -ub 1024 \
+  -c <depth + 8K> --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.0 --jinja --no-webui
+```
+
+## Results
+
+Depths are nominal; the measured prompt token count is the real x-axis and is given per row.
+
+| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2K | 2,034 | 761.2 | 25.4 | 2,039 | 762.5 | 32.3 |
+| 8K | 8,033 | 722.2 | 17.9 | 8,037 | 722.9 | 27.4 |
+| 20K | 20,033 | 658.6 | 16.4 | 20,037 | 658.5 | 28.0 |
+| 60K | 60,033 | 495.6 | 12.1 | 60,036 | 495.6 | 16.9 |
+| 100K | 100,033 | 395.3 | 8.9 | 100,038 | 395.4 | 15.4 |
+| 150K | 145,754 | 315.3 | 12.1 | 145,839 | 315.7 | 14.6 |
+| 170K | 165,733 | 291.1 | 11.4 | 166,084 | 290.8 | 10.2 |
+
+Prefill and decode are tok/s, both from the server's own `timings` block.
+
+Draft acceptance swung between 10 % and 33 % across the ladder — it tracks the text being read,
+not the depth, which is why decode is not monotonic (8.9 tok/s on Books at 100K, 12.1 at 150K).
+Prefill is clean: 762 tok/s at 2K falling to 291 tok/s at 166K, a 62 % loss.
+
+## The bf16 KV ceiling
+
+The whole KV cache is allocated on one card, so bf16 KV at 180 KB/token runs out at
+about 166K prompt tokens (32,434 of 32,768 MiB used on CUDA0 with the model weights split
+across both cards). Measured facts, in order of what was tried:
+
+| context | KV location | result |
+|---:|---|---|
+| 174,080 | VRAM | loads, 32,178 MiB on CUDA0 |
+| 184,320 | VRAM | loads, aborts on the first prefill — no room for compute buffers |
+| 256,000 | system RAM (`-nkvo`) | loads, 1 GB RAM free; not benchmarked |
+| 524,288 | — | does not fit at bf16 in any arrangement (90 GB of KV) |
+
+So 250K, 375K and 500K are not reachable at bf16 on 64 GB of VRAM; they would need a quantised
+cache (q8_0 reaches ~250K, q4_0 ~350K) or the KV in system RAM.
+
+## Fastest configuration
+
+A separate 2,186-token single-request sweep (16K context, 128 tokens out) to choose the flags before
+the ladder. Single GPU beat the split at short context but cannot hold the deep rungs, which is why
+the ladder itself runs on two cards.
+
+| configuration | prefill | decode |
+|---|---:|---:|
+| 1 GPU, f16 KV, b4096/ub1024 | **859.9** | **45.7** |
+| 1 GPU, bf16 KV, b4096/ub1024 | 851.5 | 45.0 |
+| 1 GPU, f16 KV, b8192/ub2048 | 811.0 | 41.0 |
+| 1 GPU, f16 KV, b2048/ub512 | 785.3 | 27.4 |
+| 2 GPU split, f16 KV, b4096/ub1024 | 692.3 | 37.1 |
+| 1 GPU, attention off | 577.9 | 34.4 |
+
+`f16` and `bf16` are the same speed within noise; both beat every other flag combination.
+Flash attention is worth 49 % on prefill and 33 % on decode here — leave it on.
+
+## Caveats
+
+- 2K–100K are harness slices (one book or one source tree per depth slot); 146K–166K are
+  concatenated-corpus probes trimmed to the depth with the server's own tokenizer. Different slice,
+  different draft acceptance, so the decode curve is not a clean single-series measurement across
+  that boundary.
+- Two runs per point, not three: run-to-run spread was under 3 % on prefill and up to 20 % on decode
+  where acceptance is low.
+- `-sm tensor` crashes in this build (`llama_params_fit` is not implemented for `SPLIT_MODE_TENSOR`,
+  then `GGML_ASSERT(!suffix_fallback.empty())`), so layer split was the only two-card option.
+- Downloads: plain `curl` on the published `resolve` URL crawled at 12 KB/s and `hf_hub_download`
+  stalled the same way; 8–16 parallel range requests reached ~20 MB/s.
+
+## Files
+
+- `nanbeige-speed-vs-context.png` — the chart
+- `results.csv` — the per-depth table above, machine-readable
+- `config.txt` — the launch line and the sweep arms

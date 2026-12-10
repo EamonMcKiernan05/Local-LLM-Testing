@@ -41,8 +41,22 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | MiniCPM5-15B-A2.5B (hosted API) | gBench 0.5.0 | 2026-11-23 | 512K claimed | **330 ms TTFT** (174-token prompt) | 179 → 165 tok/s (174 → 16,430 tok) | 7 |
 | Ling-3.2-air (Maya-M IQ2_S) | Project Maya v1.1.83 | 2026-11-27 | 262K | **2,730.8 tok/s** (8K) | 103.2 → 25.7 tok/s (8K → 200K) | 1 |
 | Ling-3.2-air (Maya-L IQ3_S) | Project Maya v1.1.83 | 2026-11-27 | 262K | **2,567.4 tok/s** (8K) | 103.1 → 24.7 tok/s (8K → 200K) | 1 |
+| Nanbeige4.3-3B (BF16 + DFlash2 BF16 drafter) | llama.cpp b13153 | 2026-12-10 | 166K (bf16 KV) | **762.5 tok/s** (2K) | 32.3 → 10.2 tok/s (2K → 166K) | 28 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
+
+### Nanbeige4.3-3B with its DFlash2 drafter — first run, and where bf16 KV stops
+
+Full record: **[`Nanbeige4.3-3B - llama.cpp/`](Nanbeige4.3-3B%20-%20llama.cpp/)**
+
+llama.cpp build 13153 (commit `40bf3642b`, the master that added `LLM_ARCH_NANBEIGE` and `--spec-type draft-dflash2`), BF16 target with the BF16 DFlash2 drafter at draft depth 7, model-card sampling (temp 0.6, top-p 0.95, top-k 20). Two runs per depth per corpus:
+
+![Nanbeige4.3-3B speed against prompt length](Nanbeige4.3-3B%20-%20llama.cpp/nanbeige-speed-vs-context.png)
+
+- 762.5 tok/s prefill and 32.3 tok/s decode at 2K; 291 tok/s and 10.2 tok/s at a 166K prompt.
+- Prefill holds a clean curve — 62 % lost from 2K to 166K — while decode swings with draft acceptance (10–33 %), which follows the text rather than the depth.
+- The bf16 KV cache allocates on one card, so 166K is the ceiling on this box: 32,434 of 32,768 MiB on CUDA0. 250K only loads with the KV in system RAM; 375K and 500K do not fit at bf16 at all.
+- f16 and bf16 caches are within 1 % of each other; flash attention is worth +49 % prefill and +33 % decode. Single-GPU beats the split at short context (859.9 vs 692.3 prefill) but cannot hold the deep rungs.
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 

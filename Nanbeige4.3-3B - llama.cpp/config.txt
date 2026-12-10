@@ -1,0 +1,28 @@
+# Nanbeige4.3-3B BF16 + DFlash2 BF16 drafter — llama.cpp build 13153 (40bf3642b)
+# box .5, 2x Tesla V100-32GB, driver 580.178.04, CUDA 12.9, sm_70 build
+
+# --- ladder configuration (2K .. 170K) ---
+llama-server \
+  -m /mnt/nvme2/Nanbeige/Nanbeige4.3-3B-BF16.gguf \
+  -md /mnt/nvme2/Nanbeige/Nanbeige4.3-3B-Dflash2-BF16.gguf \
+  --spec-type draft-dflash2 --spec-draft-n-max 7 \
+  -ngl 99 -ngld 99 -fa on -ts 1,1 \
+  -ctk f16 -ctv f16 -b 4096 -ub 1024 \
+  -c <depth + 8192> --temp 0.6 --top-p 0.95 --top-k 20 --min-p 0.0 \
+  --jinja --reasoning-format deepseek --no-webui \
+  --host 0.0.0.0 --port 8080
+
+# --- configuration sweep (2,186-token prompt, 16K context, 128 tokens out) ---
+# single GPU, f16 KV, b4096/ub1024   859.9 prefill / 45.7 decode   <- fastest
+# single GPU, bf16 KV, b4096/ub1024  851.5 / 45.0
+# single GPU, f16 KV, b8192/ub2048   811.0 / 41.0
+# single GPU, f16 KV, b2048/ub512    785.3 / 27.4
+# two GPUs,    f16 KV, b4096/ub1024  692.3 / 37.1
+# single GPU, fa off, b4096/ub1024   577.9 / 34.4
+# single GPU, drafter on CPU         633.3 / 17.1
+#
+# absolute arms (load tests only):
+#   -c 184320 f16 VRAM   loads, aborts on first prefill (no compute buffer room)
+#   -c 174080 f16 VRAM   loads and runs -> 166K prompt is the practical ceiling
+#   -c 256000 f16 -nkvo  loads with KV in system RAM, 1 GB RAM free, not benchmarked
+#   -sm tensor           aborts: llama_params_fit is not implemented for SPLIT_MODE_TENSOR
