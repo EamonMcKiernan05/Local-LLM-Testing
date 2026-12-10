@@ -35,17 +35,20 @@ llama-server -m /mnt/nvme2/Nanbeige/Nanbeige4.3-3B-BF16.gguf \
 
 Depths are nominal; the measured prompt token count is the real x-axis and is given per row.
 
-| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode |
-|---:|---:|---:|---:|---:|---:|---:|
-| 2K | 2,034 | 761.2 | 25.4 | 2,039 | 762.5 | 32.3 |
-| 8K | 8,033 | 722.2 | 17.9 | 8,037 | 722.9 | 27.4 |
-| 20K | 20,033 | 658.6 | 16.4 | 20,037 | 658.5 | 28.0 |
-| 60K | 60,033 | 495.6 | 12.1 | 60,036 | 495.6 | 16.9 |
-| 100K | 100,033 | 395.3 | 8.9 | 100,038 | 395.4 | 15.4 |
-| 150K | 145,754 | 315.3 | 12.1 | 145,839 | 315.7 | 14.6 |
-| 170K | 165,733 | 291.1 | 11.4 | 166,084 | 290.8 | 10.2 |
+| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode | draft acceptance (Books / Code) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2K | 2,034 | 761.2 | 25.4 | 2,039 | 762.5 | 32.3 | 20 % / 32 % |
+| 8K | 8,033 | 722.2 | 17.9 | 8,037 | 722.9 | 27.4 | 14 % / 28 % |
+| 20K | 20,033 | 658.6 | 16.4 | 20,037 | 658.5 | 28.0 | 13 % / 32 % |
+| 60K | 60,033 | 495.6 | 12.1 | 60,036 | 495.6 | 16.9 | 14 % / 23 % |
+| 100K | 100,033 | 395.3 | 8.9 | 100,038 | 395.4 | 15.4 | 11 % / 27 % |
+| 150K | 145,754 | 315.3 | 12.1 | 145,839 | 315.7 | 14.6 | 26 % / 33 % |
+| 170K | 165,733 | 291.1 | 11.4 | 166,084 | 290.8 | 10.2 | 26 % / 23 % |
 
-Prefill and decode are tok/s, both from the server's own `timings` block.
+Prefill and decode are tok/s, both from the server's own `timings` block. The acceptance column is the
+fraction of drafted tokens the target accepted (`draft_n_accepted / draft_n`). The model card publishes
+no acceptance percentage — it fixes the geometry instead: block size 8, seven draft tokens per step,
+`--spec-draft-n-max 7`, which every run here used.
 
 Draft acceptance swung between 10 % and 33 % across the ladder — it tracks the text being read,
 not the depth, which is why decode is not monotonic (8.9 tok/s on Books at 100K, 12.1 at 150K).
@@ -74,15 +77,15 @@ and `-ctkd q8_0 -ctvd q8_0` for the drafter, `-c 184320`. That context loads and
 prefill; 192,512 loads but dies on the prefill warm-up and 200,704 will not create the draft
 context at all. So the one-card q8 ceiling is a 174K prompt.
 
-| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode |
-|---:|---:|---:|---:|---:|---:|---:|
-| 2K | 2,034 | 861.0 | 22.6 | 2,039 | 863.2 | 34.5 |
-| 8K | 8,033 | 810.2 | 21.5 | 8,037 | 810.1 | 32.9 |
-| 20K | 20,033 | 727.1 | 16.1 | 20,037 | 727.2 | 28.0 |
-| 60K | 60,033 | 526.3 | 12.6 | 60,036 | 526.5 | 16.9 |
-| 100K | 100,033 | 410.4 | 11.1 | 100,038 | 410.5 | 13.9 |
-| 150K | 145,754 | 326.1 | 9.3 | 145,838 | 326.0 | 9.7 |
-| 178K | 173,308 | 290.2 | 7.8 | 174,428 | 288.9 | 10.5 |
+| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode | draft acceptance (Books / Code) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2K | 2,034 | 861.0 | 22.6 | 2,039 | 863.2 | 34.5 | 16 % / 32 % |
+| 8K | 8,033 | 810.2 | 21.5 | 8,037 | 810.1 | 32.9 | 17 % / 34 % |
+| 20K | 20,033 | 727.1 | 16.1 | 20,037 | 727.2 | 28.0 | 13 % / 33 % |
+| 60K | 60,033 | 526.3 | 12.6 | 60,036 | 526.5 | 16.9 | 16 % / 27 % |
+| 100K | 100,033 | 410.4 | 11.1 | 100,038 | 410.5 | 13.9 | 21 % / 30 % |
+| 150K | 145,754 | 326.1 | 9.3 | 145,838 | 326.0 | 9.7 | 24 % / 25 % |
+| 178K | 173,308 | 290.2 | 7.8 | 174,428 | 288.9 | 10.5 | 22 % / 31 % |
 
 One card with q8 KV beats the two-card bf16 split on prefill at every depth — 863 vs 763 tok/s at
 2K, 326 vs 316 at 150K — and reaches 18K further into the context (174K against 166K). Decode is a
@@ -125,6 +128,9 @@ Flash attention is worth 49 % on prefill and 33 % on decode here — leave it on
   then `GGML_ASSERT(!suffix_fallback.empty())`), so layer split was the only two-card option.
 - Downloads: plain `curl` on the published `resolve` URL crawled at 12 KB/s and `hf_hub_download`
   stalled the same way; 8–16 parallel range requests reached ~20 MB/s.
+- The drafter used here is the BF16 file the brief specified. The drafter repo recommends its own
+  Q4_K_M (490 MB) as the fastest local drafting option — not measured in this batch, so no claim is
+  made about how much it would add.
 
 ## Files
 
