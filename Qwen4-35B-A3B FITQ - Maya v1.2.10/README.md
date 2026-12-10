@@ -52,7 +52,7 @@ MTP drafting costs 28% of prefill and 3% of decode. The canonical arithmetic pat
 | 248,593 | 2,370.8 | 86.8 |
 | 318,236 | 2,285.3 | 80.7 |
 | 410,017 | 2,166.4 | 85.7 |
-| 498,709 * | 2,078.1 | 89.9 |
+| 498,740 * | 2,078.1 | 89.9 |
 
 \* streaming probe at temp 0: `bench.py`'s slicer stops at 410,017 tokens, so the 500K rung was measured with a direct streaming request (498,742-token prompt, 240 s prefill, 128 tokens out).
 
