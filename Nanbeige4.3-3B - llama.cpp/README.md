@@ -67,6 +67,34 @@ across both cards). Measured facts, in order of what was tried:
 So 250K, 375K and 500K are not reachable at bf16 on 64 GB of VRAM; they would need a quantised
 cache (q8_0 reaches ~250K, q4_0 ~350K) or the KV in system RAM.
 
+## One card, q8_0 KV — the same ladder at a deeper ceiling
+
+Second ladder, one card only, everything on GPU0 (`-ts 1,0 --main-gpu 0`), q8_0 for the target KV
+and `-ctkd q8_0 -ctvd q8_0` for the drafter, `-c 184320`. That context loads and survives a 150K
+prefill; 192,512 loads but dies on the prefill warm-up and 200,704 will not create the draft
+context at all. So the one-card q8 ceiling is a 174K prompt.
+
+| depth | Books prompt tok | Books prefill | Books decode | Code prompt tok | Code prefill | Code decode |
+|---:|---:|---:|---:|---:|---:|---:|
+| 2K | 2,034 | 861.0 | 22.6 | 2,039 | 863.2 | 34.5 |
+| 8K | 8,033 | 810.2 | 21.5 | 8,037 | 810.1 | 32.9 |
+| 20K | 20,033 | 727.1 | 16.1 | 20,037 | 727.2 | 28.0 |
+| 60K | 60,033 | 526.3 | 12.6 | 60,036 | 526.5 | 16.9 |
+| 100K | 100,033 | 410.4 | 11.1 | 100,038 | 410.5 | 13.9 |
+| 150K | 145,754 | 326.1 | 9.3 | 145,838 | 326.0 | 9.7 |
+| 178K | 173,308 | 290.2 | 7.8 | 174,428 | 288.9 | 10.5 |
+
+One card with q8 KV beats the two-card bf16 split on prefill at every depth — 863 vs 763 tok/s at
+2K, 326 vs 316 at 150K — and reaches 18K further into the context (174K against 166K). Decode is a
+wash: better on Code
+(34.5 vs 32.3 at 2K, 10.5 vs 10.2 at the deepest rung), worse on Books (22.6 vs 25.4 at 2K).
+The two-card penalty on prefill is the layer-split boundary crossing, and q8 KV halves the bytes the
+attention reads, which is why the single card wins here.
+
+Both charts and both tables are in the folder: `nanbeige-speed-vs-context.png` for the bf16 ladder and
+`nanbeige-all-numbers.png` for every number including the configuration sweep.
+
+
 ## Fastest configuration
 
 A separate 2,186-token single-request sweep (16K context, 128 tokens out) to choose the flags before
@@ -100,6 +128,8 @@ Flash attention is worth 49 % on prefill and 33 % on decode here — leave it on
 
 ## Files
 
-- `nanbeige-speed-vs-context.png` — the chart
-- `results.csv` — the per-depth table above, machine-readable
+- `nanbeige-speed-vs-context.png` — the bf16 two-card ladder
+- `nanbeige-all-numbers.png` — every number: both ladders and the configuration sweep
+- `results.csv` — the bf16 ladder, machine-readable
+- `results-q8-one-card.csv` — the one-card q8 ladder, machine-readable
 - `config.txt` — the launch line and the sweep arms
