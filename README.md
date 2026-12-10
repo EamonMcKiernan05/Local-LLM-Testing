@@ -1,6 +1,15 @@
 # Local-LLM-Testing
 All configurations and tests done on my local ai server
 
+
+### Qwen4-35B-A3B FITQ 4.0bpw on Maya v1.2.10 — one card, q8 KV, out to 500K tokens
+
+Full record: **[`Qwen4-35B-A3B FITQ - Maya v1.2.10/`](Qwen4-35B-A3B%20FITQ%20-%20Maya%20v1.2.10/)**
+
+The new FITQ quant runs correctly only on a single card on this box: a two-card split returns all-zero ids or NaN logits, and `MAYA_Q4_GPU_SCALE=on` is mandatory at 80 SMs. Drafting, the setup default, is a net loss. Peak prefill **2,735.8 tok/s** at 20K; a 498,709-token prompt prefills at 2,078 tok/s and decodes at 89.9 tok/s; 512K context fits in 28 GB of the card's 32.8.
+
+![Qwen4-35B-A3B FITQ depth ladder](Qwen4-35B-A3B%20FITQ%20-%20Maya%20v1.2.10/fitq-depth-256k-512k.png)
+
 ## Current Hardware Setup
 
 CPU: Xeon E5 2680 V4
@@ -42,6 +51,7 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Ling-3.2-air (Maya-M IQ2_S) | Project Maya v1.1.83 | 2026-11-27 | 262K | **2,730.8 tok/s** (8K) | 103.2 → 25.7 tok/s (8K → 200K) | 1 |
 | Ling-3.2-air (Maya-L IQ3_S) | Project Maya v1.1.83 | 2026-11-27 | 262K | **2,567.4 tok/s** (8K) | 103.1 → 24.7 tok/s (8K → 200K) | 1 |
 | Nanbeige4.3-3B (BF16 + DFlash2 BF16 drafter) | llama.cpp b13153 | 2026-12-10 | 166K (bf16 KV) | **762.5 tok/s** (2K) | 32.3 → 10.2 tok/s (2K → 166K) | 28 |
+| Qwen4-35B-A3B FITQ 4.0bpw (one V100, q8 KV) | Project Maya v1.2.10 | 2026-12-10 | 512K (measured to 498.7K) | **2,735.8 tok/s** (20K) | 112.2 → 89.9 tok/s (2K → 500K) | 16 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
