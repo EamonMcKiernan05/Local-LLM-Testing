@@ -1,0 +1,10 @@
+arm,2k_prefill,2k_decode,20k_prefill,20k_decode,note
+drafting on (setup default),1759.4,81.4,2054.4,93.5,
+drafting off (winner),2408.6,97.4,2848.1,96.2,
+drafting off + DENSE8 off,2331.6,90.4,2842.1,88.9,
+drafting on + DENSE8 off,2402.9,88.2,2843.0,84.6,
+drafting on + KERNELS2 off,1795.5,82.5,2040.1,79.2,
+drafting off + DENSE8 off + KERNELS2 off,1833.8,79.3,2039.4,72.0,
+"drafting on, FITQ fast path off",91.8,21.9,94.8,22.2,
+"drafting off, f16 KV (excluded)",2432.4,104.3,2906.8,94.2,
+--prefill-chunk 1024,,,,,server refused: not a maya.py flag
