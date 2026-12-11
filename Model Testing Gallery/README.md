@@ -1,7 +1,7 @@
 # Model Testing Gallery
 
 The builds behind [eamonmckiernan.im/gallery.html](https://eamonmckiernan.im/gallery.html) —
-293 self-contained browser demos written by AI models, published unedited, defects and all.
+290 self-contained browser demos written by AI models, published unedited, defects and all.
 
 This repo mirrors the website: every published build is here. A withdrawn build keeps its file
 here but no longer has a card on the page.
@@ -14,7 +14,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | DeepSeek V4.1 Flash — DeepSeek Harness | `DeepSeek-V4.1-Flash-1017/` — 37 builds | `prompts/` |
 | Qwen 4 Max — DeepSeek Harness | `Qwen 4 Max/` — 39 builds | `prompts/` |
 | Qwen 4 35B A3B — DeepSeek Harness | `Qwen 4 35B A3B/` — 36 builds | `prompts/` |
-| Tinsel Alpha — DeepSeek Harness | `Tinsel Alpha/` — 11 builds | `prompts/` |
+| Muse Ember 1.1 — DeepSeek Harness | `Muse Ember 1.1/` — 10 builds | `prompts/` |
 | MiniMax M4 — DeepSeek Harness | `Minimax M4/`, `Minimax M4/colosseum/` — 9 builds | `prompts/` |
 | MiniMax M4 — Qoder | `Minimax M4/` — 13 builds | `prompts/` |
 | GLM-5.4 — DeepSeek Harness | `GLM-5.4/` — 29 builds | `prompts/` |
@@ -29,6 +29,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | Qwen 4 Preview — DeepSeek Harness | `Qwen 4 Preview/`, `QwenCode/` — 7 builds | `prompts/` |
 | HungerG — DeepSeek Harness | `HungerG/` — 12 builds | `prompts/` |
 | SubQ Savant 1.4 — DeepSeek Harness | `SubQ Savant 1.4/` — 1 build | `prompts/` |
+| Tinsel Alpha — DeepSeek Harness | `Tinsel Alpha/` — 11 builds | `prompts/` |
 
 `serving.json` holds the per-build provenance the page shows — provider, harness, model, and the
 serving config where one was recorded. Builds with no recorded provider are not shipped.
