@@ -1,0 +1,21 @@
+Launch (fastest config, one card, q8 KV, drafting off):
+
+  MAYA_Q4_GPU_SCALE=on ./.venv/bin/python maya.py \
+      --config /home/eamon/project-maya/maya-qwen4-fitq-1gpu.json \
+      --port 8080 --host 0.0.0.0 --drafting off
+
+Config args: --gpus 0, --kv q8, --max-context <262144|524288>, prefill chunk 512,
+DENSE8 and KERNELS2 at defaults. Model: Qwen4-35B-A3B-FITQ-4.0bpw/model.fitq (30.2 GB).
+
+Sweep arms (all q8 KV, one card, 2k and 20k prompts, Books, 128 out, temp 1.0):
+  base      MAYA_Q4_GPU_SCALE=on
+  drafoff   ... + --drafting off
+  kvfp16    --kv fp16 (excluded from the final)
+  fast0     MAYA_Q4_GPU_FITQ_FAST=0
+  kern0     MAYA_Q4_GPU_KERNELS2=0
+  dense0    MAYA_Q4_GPU_DENSE8=0
+  chunk1024 --prefill-chunk 1024  (failed: not a maya.py flag)
+
+Ladder: Code corpus, 2 runs per depth, 128 tokens out, temp 1.0,
+depths 2k 8k 20k 60k 100k 150k 200k(250k) / 200k 300k 400k 500k at 512K.
+The 500K point is a streaming probe at temp 0 (bench.py slicer caps at 410,017 tokens).
