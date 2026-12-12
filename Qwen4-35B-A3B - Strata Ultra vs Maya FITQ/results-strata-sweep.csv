@@ -1,0 +1,10 @@
+arm,2k_prefill,2k_decode,20k_prefill,20k_decode,note
+"direct PLE, 2 slots, chunk 256 (engine default)",451.5,92.0,446.1,88.1,
+"PLE mmap, 2 slots",452.0,99.6,,,
+"PLE in RAM, 2 slots",451.7,103.1,,,
+"PLE in RAM, 1 slot, chunk 1024",645.6,98.0,636.1,95.6,
+"PLE in RAM, 1 slot, chunk 2048",799.2,73.1,752.5,80.4,
+"PLE in RAM, 2 slots, chunk 2048 (winner)",799.9,85.1,749.9,87.9,
+"PLE in RAM, 1 slot, chunk 4096",788.3,79.8,814.7,81.0,
+"PLE in RAM, 2 slots, chunk 4096",758.4,71.3,796.9,65.9,MTP drafter disabled itself (draft_n 0)
+"2 slots, chunk 2048, --mtp 0",,,,,"server refused: --mtp takes a model path, not 0"

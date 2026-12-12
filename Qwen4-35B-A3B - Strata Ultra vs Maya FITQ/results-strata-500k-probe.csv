@@ -1,0 +1,3 @@
+prompt_tokens,prefill_tps,decode_tps,wall_s,note
+498741,588.8,23.0,852.9,"847 s prefill, 128 tokens out, temp 1.0"
+498738,588.8,20.5,853.1,"847 s prefill, 128 tokens out, temp 1.0"
