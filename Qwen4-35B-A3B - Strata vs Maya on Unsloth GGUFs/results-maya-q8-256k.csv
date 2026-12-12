@@ -1,0 +1,6 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Maya,UD-Q8_K_XL,262144,1076,121.2,26.4,
+Maya,UD-Q8_K_XL,262144,2122,122.2,36.2,
+Maya,UD-Q8_K_XL,262144,8605,107.8,33.7,
+Maya,UD-Q8_K_XL,262144,20615,107.1,23.1,
+Maya,UD-Q8_K_XL,262144,55977,92.5,13.1,

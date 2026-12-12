@@ -1,0 +1,9 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Maya,UD-Q4_K_XL,262144,1076,1469.8,79.8,
+Maya,UD-Q4_K_XL,262144,2122,1487.2,79.2,
+Maya,UD-Q4_K_XL,262144,8605,1570.4,83.2,
+Maya,UD-Q4_K_XL,262144,20615,1555.9,78.0,
+Maya,UD-Q4_K_XL,262144,55977,1501.7,78.9,
+Maya,UD-Q4_K_XL,262144,90793,1440.1,75.0,
+Maya,UD-Q4_K_XL,262144,182905,1306.6,72.1,
+Maya,UD-Q4_K_XL,262144,248593,1217.0,70.4,
