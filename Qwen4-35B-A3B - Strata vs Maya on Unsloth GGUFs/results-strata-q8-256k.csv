@@ -1,0 +1,9 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Strata,UD-Q8_K_XL,262144,1076,1957.5,126.2,
+Strata,UD-Q8_K_XL,262144,2122,2428.3,111.5,
+Strata,UD-Q8_K_XL,262144,8605,3667.3,117.5,
+Strata,UD-Q8_K_XL,262144,20615,4474.7,103.0,
+Strata,UD-Q8_K_XL,262144,55977,4852.9,102.4,
+Strata,UD-Q8_K_XL,262144,90793,4844.9,92.8,
+Strata,UD-Q8_K_XL,262144,182905,4618.5,86.5,
+Strata,UD-Q8_K_XL,262144,248593,4136.9,74.8,

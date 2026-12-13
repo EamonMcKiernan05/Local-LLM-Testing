@@ -1,0 +1,8 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Maya,UD-Q4_K_XL,524288,1076,1096.0,71.4,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,2122,956.1,60.8,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,8605,643.2,65.7,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,20615,478.0,58.8,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,55977,338.5,52.2,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,90793,270.4,43.8,300k/400k/500k timed out at 2400 s
+Maya,UD-Q4_K_XL,524288,248593,143.8,30.1,300k/400k/500k timed out at 2400 s

@@ -1,0 +1,2 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Strata,UD-Q8_K_XL,524288,498740,3339.8,78.9,"direct streaming probe, harness clamps at 410,017"

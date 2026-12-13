@@ -1,0 +1,9 @@
+engine,quant,configured_context,prompt_tokens,prefill_tok_s,decode_tok_s,note
+Strata,UD-Q4_K_XL,262144,1076,1803.1,159.7,
+Strata,UD-Q4_K_XL,262144,2122,2245.1,156.5,
+Strata,UD-Q4_K_XL,262144,8605,3299.3,147.9,
+Strata,UD-Q4_K_XL,262144,20615,3933.2,160.7,
+Strata,UD-Q4_K_XL,262144,55977,4484.2,121.3,
+Strata,UD-Q4_K_XL,262144,90793,4574.0,129.5,
+Strata,UD-Q4_K_XL,262144,182905,4500.4,111.0,
+Strata,UD-Q4_K_XL,262144,248593,4357.5,111.5,

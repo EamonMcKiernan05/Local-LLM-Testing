@@ -45,6 +45,10 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Nanbeige4.3-3B (BF16 + DFlash2 BF16 drafter) | llama.cpp b13153 | 2026-12-10 | 166K (bf16 KV) | **762.5 tok/s** (2K) | 32.3 → 10.2 tok/s (2K → 166K) | 28 |
 | Qwen4-35B-A3B FITQ 4.0bpw (one V100, q8 KV) | Project Maya v1.2.10 | 2026-12-10 | 512K (measured to 498.7K) | **2,735.8 tok/s** (20K) | 112.2 → 89.9 tok/s (2K → 500K) | 16 |
 | Qwen4-35B-A3B Ultra .strata (two V100s, int8 KV) | Strata v0.2.29 | 2026-12-12 | 512K (measured to 498.7K) | **745.3 tok/s** (20K) | 97.7 → 21.8 tok/s (2K → 500K) | 20 |
+| Qwen4-35B-A3B UD-Q4_K_XL (two V100s, int8 KV) | Strata v0.2.29 | 2026-12-12 | 512K (measured to 498.7K) | **4,574 tok/s** (100K) | 157 → 99 tok/s (2K → 500K) | 12 |
+| Qwen4-35B-A3B UD-Q8_K_XL (two V100s, int8 KV) | Strata v0.2.29 | 2026-12-12 | 512K (measured to 498.7K) | **4,911 tok/s** (100K) | 115 → 79 tok/s (2K → 500K) | 12 |
+| Qwen4-35B-A3B UD-Q4_K_XL (one V100, q8 KV) | Project Maya v1.2.12 | 2026-12-12 | 512K (measured to 248.6K) | **1,570 tok/s** (8K) | 80 → 30 tok/s (2K → 248K) | 12 |
+| Qwen4-35B-A3B UD-Q8_K_XL (one V100, q8 KV) | Project Maya v1.2.12 | 2026-12-12 | 262K (measured to 56K) | **122.2 tok/s** (2K) | 36 → 13 tok/s (2K → 56K) | 12 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
@@ -76,6 +80,14 @@ Full record: **[`Qwen4-35B-A3B - Strata Ultra vs Maya FITQ/`](Qwen4-35B-A3B%20-%
 Strata's own 4-bit building of the same model, on two V100s with its int8 KV, against the Maya FITQ run. Strata holds 512K and a real 498,738-token prompt, but prefills at a third of Maya's rate (589 against 2,078 tok/s at 500K) and its decode collapses past 250K — 21.8 tok/s at 500K against Maya's 89.9. Two fixable faults cost it a lot before the sweep: the PLE table was being read off the drive (memlock cap) and the engine had halved the prefill chunk.
 
 ![Strata Ultra against Maya FITQ](Qwen4-35B-A3B%20-%20Strata%20Ultra%20vs%20Maya%20FITQ/strata-vs-maya.png)
+
+### Qwen4-35B-A3B: the Unsloth GGUFs on Strata and Maya
+
+Full record: **[`Qwen4-35B-A3B - Strata vs Maya on Unsloth GGUFs/`](Qwen4-35B-A3B%20-%20Strata%20vs%20Maya%20on%20Unsloth%20GGUFs/)**
+
+Unsloth's UD-Q4_K_XL (36.24 GB) and UD-Q8_K_XL (62.29 GB) on both engines, q8 KV, at 262,144 and 524,288 configured context. Strata wins every comparison and the gap grows with depth: 3,933 against 1,556 tok/s prefill at a 20K prompt on Q4 at 256K context, 4,497 against 478 at the same prompt under 512K. On Q8 Maya manages 107 tok/s where Strata does 4,475, because 62 GB of weights do not fit one card and Maya streams them from RAM; its 512K configuration refuses to load at all. Maya's Q4 at 512K times out at 300K and 400K, so the deepest Maya point is 248,593 tokens at 144 tok/s prefill and 30 tok/s decode, against Strata's 4,329 and 114.
+
+![Unsloth GGUFs on Strata and Maya at 512K](Qwen4-35B-A3B%20-%20Strata%20vs%20Maya%20on%20Unsloth%20GGUFs/gguf-512k.png)
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 
