@@ -110,14 +110,36 @@ Against the same arm at the default VRAM reserve (141 / 137 / 146 / 146 / 141 / 
 
 Q8 on one card reads a 20K prompt at 115 tok/s and decodes at 7-9: 62.29 GB against 32 GB of VRAM means the expert pool streams from host memory, with `expert cache 98.5% hit` and zero disk reads. Two cards read the same prompt 30 times faster and decode no worse, so for Q8 the split is a straight win. Its decode is 8-11 either way.
 
-**Both cards, one request each, for the matched comparison**
+**Both cards, full ladder, one measured rep per depth**
 
-| configured context | prompt tokens | prefill tok/s | decode tok/s | generated |
+A fresh Maya launch before every depth, so each prefill is a full read: the first attempt kept the server up between rungs and Maya served several of them from its prefix cache (56,063 of 56,126 tokens reused at 60K), which reports ~97 tok/s as though the prompt were read at that rate. Those runs are kept as `-ladder.csv`; the cold runs are `-ladder-final.csv`.
+
+| 262,144 configured | prompt tokens | prefill tok/s | decode tok/s | generated |
 |---:|---:|---:|---:|---:|
-| 262,144 | 20,615 | 3,649.5 | 9.393 | 18 |
-| 524,288 | 20,615 | 3,641.0 | 9.429 | 18 |
+| 1K | 1,076 | 1,401.8 | 9.1 | 128 |
+| 2K | 2,122 | 1,680.1 | 9.3 | 128 |
+| 8K | 8,605 | 3,048.6 | 9.3 | 24 |
+| 20K | 20,615 | 3,649.5 | 9.393 | 18 |
+| 60K | 55,977 | 4,247.8 | 10.6 | 128 |
+| 100K | 90,793 | 4,268.4 | 9.2 | 25 |
+| 150K | 182,905 | 4,180.7 | 8.8 | 128 |
+| 200K | 248,593 | 4,056.8 | 9.1 | 27 |
 
-Single pass each, same flags as the one-card arms apart from `--gpus 0,1`, verified live as `--reserve-gb 0.5, --gpus 0,1, --layer-split auto: layer split active` with layers 0-19 on card 0 and 20-39 on card 1, using 15,774 + 18,914 MiB of VRAM at 262,144 and 17,356 + 20,810 MiB at 524,288. Prefill is computed on the 20,602 fresh tokens (13 of the 20,615 were reused from the warm-up request). The answers stopped at 18 tokens rather than the 128 requested, because Maya rejects `ignore_eos` and the model chose to stop, so the decode figure is measured over those 18 tokens and is noisier than the 128-token arms. MTP drafts kept 0 of 11 on both, the same split symptom seen elsewhere.
+| 524,288 configured | prompt tokens | prefill tok/s | decode tok/s | generated |
+|---:|---:|---:|---:|---:|
+| 1K | 1,076 | 1,399.6 | 9.0 | 128 |
+| 2K | 2,122 | 1,679.3 | 10.7 | 6 |
+| 8K | 8,605 | 3,092.1 | 11.0 | 128 |
+| 20K | 20,615 | 3,641.0 | 9.429 | 18 |
+| 60K | 55,977 | 4,235.1 | 9.1 | 128 |
+| 100K | 90,793 | 4,261.0 | 11.7 | 128 |
+| 200K | 248,593 | 4,073.3 | 10.2 | 6 |
+| 300K | 318,236 | 3,976.0 | 8.8 | 50 |
+| 400K | 410,017 | 3,834.0 | 9.3 | 12 |
+
+The two 20K rows are the single-pass measurements from earlier, kept rather than repeated. Prefill climbs with depth because the answer phase is not in it: a longer prompt means a longer contiguous read, and the engine's read rate settles around 3,800-4,270 tok/s. Decode sits at 8.8-11.7 everywhere, which is the entire story of this split — the per-token cost never improves with context, it only varies with how many tokens the answer happened to run to. Where `generated` is small, the model emitted an end token early (Maya rejects `ignore_eos`), so those decode figures carry more noise than the 128-token ones; 60K at 524,288 was cancelled client-side at 109 tokens and the rate is from the harness's view of the same request. No depth failed.
+
+The 400K row is the harness's own ceiling: a 500K request is clamped to 410,017 tokens, so that rung would re-measure this one and is not reported. Flags verified live on every launch: `--reserve-gb 0.5, --gpus 0,1, --layer-split auto`, layers 0-19 on card 0 and 20-39 on card 1, `kv q8`.
 
 **Q8 on two cards is unreliable.** The 256K arm with drafting failed every rung this time — `non-finite logits (NaN or infinity)`, 45 of them, from the first token — on the exact flags that ran clean at 12:27 the same day. The 512K arm, which failed with 47 NaNs at midday, ran clean in the evening. The fault is intermittent in both directions rather than tied to context size; turning drafting off let the 256K arm complete (9.0 and 10.2 above). Treat any single Q8 two-card run as a coin flip and re-run before quoting it.
 
