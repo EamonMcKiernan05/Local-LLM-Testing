@@ -1,0 +1,5 @@
+quant,gpus,configured_context,depth,prompt_tokens,prefill_tok_s,decode_tok_s,note
+UD-Q4_K_XL,1,262144,1k,1076,2046.8,140.9,OK
+UD-Q4_K_XL,1,262144,2k,2122,2077.1,137.2,OK
+UD-Q4_K_XL,1,262144,8k,8605,2310.5,146.1,OK
+UD-Q4_K_XL,1,262144,20k,20615,2286.1,146.3,OK

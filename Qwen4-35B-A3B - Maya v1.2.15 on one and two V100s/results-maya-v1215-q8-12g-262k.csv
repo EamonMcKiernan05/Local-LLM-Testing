@@ -1,0 +1,9 @@
+quant,gpus,configured_context,depth,prompt_tokens,prefill_tok_s,decode_tok_s,note
+UD-Q8_K_XL,"1,2",262144,1k,1076,1479.5,9.2,OK (one rep cancelled client-side)
+UD-Q8_K_XL,"1,2",262144,2k,2122,1651.4,10.0,OK (one rep cancelled client-side)
+UD-Q8_K_XL,"1,2",262144,8k,8605,3087.0,11.6,OK
+UD-Q8_K_XL,"1,2",262144,20k,20615,3614.4,10.5,OK (one rep cancelled client-side)
+UD-Q8_K_XL,"1,2",262144,60k,55977,4259.1,10.9,OK
+UD-Q8_K_XL,"1,2",262144,100k,90793,4263.8,11.7,OK
+UD-Q8_K_XL,"1,2",262144,150k,182905,4190.7,9.4,OK (one rep cancelled client-side)
+UD-Q8_K_XL,"1,2",262144,200k,248593,4045.5,9.6,OK
