@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B on Maya v1.2.15 — one V100 and two V100s
 
-**Verdict: on this box one card is the fast way to run this model, and two cards are the fast way to read a long prompt. Splitting the layers across both V100s multiplies prompt speed by about 2.3 and divides answer speed by about 12, and no flag we can reach changes that.**
+**Verdict: on this box one card is the fast way to run this model, and two cards are the fast way to read a long prompt. Splitting the layers across both V100s multiplies prompt speed by 1.6x at a 20K prompt under 256K and by 8-15x under 512K, where the single card has had to push part of the model into host memory, and it divides answer speed by about 12 at every size. No flag we can reach changes that.**
 
 Maya v1.2.15 (tag `v1.2.15`, engine `0.1.0-dev+v1.2.15`), Unsloth `UD-Q4_K_XL` (36.24 GB) and `UD-Q8_K_XL` (62.29 GB), q8 cache throughout, Code corpus, 2 reps of 128 generated tokens per depth at temperature 1.0.
 
@@ -12,6 +12,8 @@ The update is a real gain on a single card, measured on the same harness:
 |---|---:|---:|---:|
 | prefill tok/s | 1,556 | 2,286 | +47% |
 | decode tok/s | 78 | 146 | +87% |
+
+Both columns are the default VRAM reserve, one card, same flags, so the two are comparable. The later tuned rerun of the v1.2.15 arm, with `--vram-reserve-mib 512`, measured 139.4 on the same prompt — the reserve does not lift prefill or decode on Q4, and that figure should not be swapped into the table above.
 
 ## One card, 262,144 configured
 
@@ -67,7 +69,7 @@ Four measurements at a 20K prompt, 524,288 configured, Q4:
 | one card, `--mmap-experts off` | 27,044 MiB | 0.0 MB | 76.7 tok/s |
 | two cards, `--vram-reserve-mib 512` | 17,356 + 20,810 MiB | 0.1 MB | 9.4 tok/s |
 
-Two cards hold 38.2 GB of the model entirely in VRAM, read nothing from disk, and still decode at 9.4 tok/s, while a single card with part of the experts in host memory runs 95 tok/s. The cost is therefore in the layer split itself — every generated token crossing the card boundary at each of the 40 layers. Prompt reading hides the same hops behind thousands of tokens at once, which is why two cards gain there.
+Two cards hold 38.2 GB of the model entirely in VRAM, read nothing from disk, and still decode at 9.4 tok/s, while a single card with part of the experts in host memory runs 95 tok/s. That leaves the per-token path across two cards as the only surviving explanation: a generated token has to cross the card boundary at each of the 40 layers, while prompt reading amortises the same crossings over thousands of tokens at once. Calling that crossing *the* cause would need a CUDA trace; what is measured is that it is not the cache, not host-memory streaming, not the peer link and not an environment flag.
 
 Ruled out along the way: the cache (256K and 512K behave identically on two cards); `MAYA_Q4_GPU_SCALE` (identical numbers with and without); the peer link (`nvidia-smi topo` reports PHB with P2P read and write OK); and `--layer-split` tuning, which maya.py does not accept — it passes its own `auto` whatever the config says.
 
