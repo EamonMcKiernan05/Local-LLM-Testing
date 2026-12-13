@@ -1,0 +1,6 @@
+quant,gpus,configured_context,depth,prompt_tokens,prefill_tok_s,decode_tok_s
+q8,2g,524288,1k,1076,1477.0,8.9
+q8,2g,524288,2k,2122,1644.0,8.6
+q8,2g,524288,8k,8605,2993.7,8.8
+q8,2g,524288,20k,20615,3519.9,10.0
+q8,2g,524288,60k,55977,4055.4,11.0

@@ -1,0 +1,9 @@
+quant,gpus,configured_context,depth,status,error
+q8,2g,262144,1k,FAILED,"HTTP 422 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""engine_error"", ""message"
+q8,2g,262144,2k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,8k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,20k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,60k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,100k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,150k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","
+q8,2g,262144,200k,FAILED,"HTTP 400 from http://127.0.0.1:8081/v1/chat/completions: {""error"": {""type"": ""invalid_request_error"","

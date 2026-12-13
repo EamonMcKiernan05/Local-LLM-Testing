@@ -101,6 +101,10 @@ The v1.2.12 rows re-run on v1.2.15 with both GPU topologies. The update is a rea
 
 ![Maya v1.2.15 one and two cards at 512K](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/v1215-524k.png)
 
+Second pass with the fastest flags (`--vram-reserve-mib 512`, MTP drafting, no fast-drafting): 4-bit stays on one card at 2,286/139 for a 20K prompt, and 8-bit moves to two cards, where it reads a 20K prompt at 3,520 tok/s against 115 on one card with decode unchanged at ~10. MTP drafts are kept 72-85% of the time on one card at every depth — the "0 of 6 kept" seen earlier was a two-card artefact, not a drafter fault. Q8 on two cards remains a coin flip: the 256K arm failed with `non-finite logits` from the first token on the same flags that ran clean four hours earlier, and the 512K arm that failed at midday ran clean in the evening.
+
+![Maya v1.2.15 fastest configuration](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/v1215-tuned.png)
+
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 
 Maya v1.1.83 brought Ling-3.2-air on its own engine. Both of Maya's quants were pulled and measured
