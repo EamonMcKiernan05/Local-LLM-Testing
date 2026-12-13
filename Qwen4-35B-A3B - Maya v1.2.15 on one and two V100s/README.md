@@ -2,7 +2,7 @@
 
 **Verdict: on this box one card is the fast way to run this model, and two cards are the fast way to read a long prompt. Splitting the layers across both V100s multiplies prompt speed by 1.6x at a 20K prompt under 256K and by 8-15x under 512K, where the single card has had to push part of the model into host memory, and it divides answer speed by about 12 at every size. No flag we can reach changes that.**
 
-Maya v1.2.15 (tag `v1.2.15`, engine `0.1.0-dev+v1.2.15`), Unsloth `UD-Q4_K_XL` (36.24 GB) and `UD-Q8_K_XL` (62.29 GB), q8 cache throughout, Code corpus, 2 reps of 128 generated tokens per depth at temperature 1.0.
+Maya v1.2.15 (tag `v1.2.15`, engine `0.1.0-dev+v1.2.15`), Unsloth `UD-Q4_K_XL` (36.24 GB) and `UD-Q8_K_XL` (62.29 GB), q8 cache throughout, Code corpus, 2 reps of 128 generated tokens per depth. Sampling was temperature 0.5 with seed 12345 — the harness's own values. The `--temp` flag was passed but never applied by `bench.py` until it was fixed on 13 December at 19:10, so every number in this batch is at 0.5, not the 1.0 the command lines suggested. top-k, top-p and min-p are whatever the engine defaults to: the OpenAI-backend payload sends only temperature and seed.
 
 ## What v1.2.15 changed on one card
 
@@ -110,13 +110,22 @@ Against the same arm at the default VRAM reserve (141 / 137 / 146 / 146 / 141 / 
 
 Q8 on one card reads a 20K prompt at 115 tok/s and decodes at 7-9: 62.29 GB against 32 GB of VRAM means the expert pool streams from host memory, with `expert cache 98.5% hit` and zero disk reads. Two cards read the same prompt 30 times faster and decode no worse, so for Q8 the split is a straight win. Its decode is 8-11 either way.
 
+**Both cards, one request each, for the matched comparison**
+
+| configured context | prompt tokens | prefill tok/s | decode tok/s | generated |
+|---:|---:|---:|---:|---:|
+| 262,144 | 20,615 | 3,649.5 | 9.393 | 18 |
+| 524,288 | 20,615 | 3,641.0 | 9.429 | 18 |
+
+Single pass each, same flags as the one-card arms apart from `--gpus 0,1`, verified live as `--reserve-gb 0.5, --gpus 0,1, --layer-split auto: layer split active` with layers 0-19 on card 0 and 20-39 on card 1. Prefill is computed on the 20,602 fresh tokens (13 of the 20,615 were reused from the warm-up request). The answers stopped at 18 tokens rather than the 128 requested, because Maya rejects `ignore_eos` and the model chose to stop, so the decode figure is measured over those 18 tokens and is noisier than the 128-token arms. MTP drafts kept 0 of 11 on both, the same split symptom seen elsewhere.
+
 **Q8 on two cards is unreliable.** The 256K arm with drafting failed every rung this time — `non-finite logits (NaN or infinity)`, 45 of them, from the first token — on the exact flags that ran clean at 12:27 the same day. The 512K arm, which failed with 47 NaNs at midday, ran clean in the evening. The fault is intermittent in both directions rather than tied to context size; turning drafting off let the 256K arm complete (9.0 and 10.2 above). Treat any single Q8 two-card run as a coin flip and re-run before quoting it.
 
 Failures recorded, not smoothed over: `results-tuned-q8-2g-262k.csv` carries the eight NaN rungs with their HTTP error, and the Q8 one-card 512K CSV is marked partial at three rungs.
 
 ## Method
 
-Maya v1.2.15 at tag checkout, rebuilt at 11:31 UTC on 13 December 2026. `bench.py --reps 2 --gen 128 --temp 1.0 --corpus code` against `POST /v1/chat/completions`, q8 cache, `--drafting mtp --fast-prefill on`. One card is `--gpus 0`, two cards `--gpus 0,1`. The decode-capable arms stop at a 20K prompt: past that, Maya spends 20-40 minutes per rung and the answer figure is dominated by attention over the prefix rather than by the engine's steady-state speed. Sampling was temperature 1.0, top-k 20, top-p 0.95, min-p 0.0.
+Maya v1.2.15 at tag checkout, rebuilt at 11:31 UTC on 13 December 2026. `bench.py --reps 2 --gen 128 --corpus code` against `POST /v1/chat/completions`, q8 cache, `--drafting mtp --fast-prefill on`. One card is `--gpus 0`, two cards `--gpus 0,1`. The decode-capable arms stop at a 20K prompt: past that, Maya spends 20-40 minutes per rung and the answer figure is dominated by attention over the prefix rather than by the engine's steady-state speed. Sampling was the harness's temperature 0.5 and seed 12345 — see the note at the top for why the `--temp 1.0` on the command lines did not take effect.
 
 When the harness cancels a rep client-side it reports nonsense for it (a 326 tok/s "prefill" and 384 tok/s "decode" at the 150K rung, where the engine's own log says 4,190 tok/s and 9.4). Those reps are dropped and flagged in the CSVs; the engine's log is the record of what happened.
 

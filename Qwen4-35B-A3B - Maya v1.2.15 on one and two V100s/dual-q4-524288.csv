@@ -1,0 +1,2 @@
+configured_context,gpus,reps,prompt_tokens,reused_tokens,prefill_ms,prefill_tok_s,gen_tokens,decode_ms,decode_tok_s,finish,drafts_kept,sampling
+524288,"0,1",1,20615,13,5658.3,3641.023,18,1909.0,9.429,stop,0/11,"harness default temp 0.5, seed 12345, gen 128 (stopped at 18)"
