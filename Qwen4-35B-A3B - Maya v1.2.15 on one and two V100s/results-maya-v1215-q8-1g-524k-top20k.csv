@@ -1,0 +1,5 @@
+quant,gpus,configured_context,depth,prompt_tokens,prefill_tok_s,decode_tok_s,note
+UD-Q8_K_XL,1,524288,1k,1076,137.3,23.4,OK
+UD-Q8_K_XL,1,524288,2k,2122,127.6,33.2,OK
+UD-Q8_K_XL,1,524288,8k,8605,104.6,33.3,OK
+UD-Q8_K_XL,1,524288,20k,20615,85.6,31.5,OK

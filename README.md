@@ -49,6 +49,10 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q8_K_XL (two V100s, int8 KV) | Strata v0.2.29 | 2026-12-12 | 512K (measured to 498.7K) | **4,911 tok/s** (100K) | 115 → 79 tok/s (2K → 500K) | 12 |
 | Qwen4-35B-A3B UD-Q4_K_XL (one V100, q8 KV) | Project Maya v1.2.12 | 2026-12-12 | 512K (measured to 248.6K) | **1,570 tok/s** (8K) | 80 → 30 tok/s (2K → 248K) | 12 |
 | Qwen4-35B-A3B UD-Q8_K_XL (one V100, q8 KV) | Project Maya v1.2.12 | 2026-12-12 | 262K (measured to 56K) | **122.2 tok/s** (2K) | 36 → 13 tok/s (2K → 56K) | 12 |
+| Qwen4-35B-A3B UD-Q4_K_XL (one V100, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 512K (measured to 318.2K) | **2,310.5 tok/s** (8K) | 146 → 55 tok/s (2K → 318K) | 16 |
+| Qwen4-35B-A3B UD-Q4_K_XL (two V100s, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 512K (measured to 410.0K) | **4,270.9 tok/s** (100K) | 12 → 9 tok/s | 18 |
+| Qwen4-35B-A3B UD-Q8_K_XL (one V100, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 512K (measured to 20.6K) | **137.3 tok/s** (1K) | 33 → 18 tok/s | 8 |
+| Qwen4-35B-A3B UD-Q8_K_XL (two V100s, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 262K (measured to 248.6K) | **4,263.8 tok/s** (100K) | 12 → 9 tok/s | 8 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
@@ -88,6 +92,14 @@ Full record: **[`Qwen4-35B-A3B - Strata vs Maya on Unsloth GGUFs/`](Qwen4-35B-A3
 Unsloth's UD-Q4_K_XL (36.24 GB) and UD-Q8_K_XL (62.29 GB) on both engines, q8 KV, at 262,144 and 524,288 configured context. Strata wins every comparison and the gap grows with depth: 3,933 against 1,556 tok/s prefill at a 20K prompt on Q4 at 256K context, 4,497 against 478 at the same prompt under 512K. On Q8 Maya manages 107 tok/s where Strata does 4,475, because 62 GB of weights do not fit one card and Maya streams them from RAM; its 512K configuration refuses to load at all. Maya's Q4 at 512K times out at 300K and 400K, so the deepest Maya point is 248,593 tokens at 144 tok/s prefill and 30 tok/s decode, against Strata's 4,329 and 114.
 
 ![Unsloth GGUFs on Strata and Maya at 512K](Qwen4-35B-A3B%20-%20Strata%20vs%20Maya%20on%20Unsloth%20GGUFs/gguf-512k.png)
+
+### Qwen4-35B-A3B on Maya v1.2.15 — one card against two
+
+Full record: **[`Qwen4-35B-A3B - Maya v1.2.15 on one and two V100s/`](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/)**
+
+The v1.2.12 rows re-run on v1.2.15 with both GPU topologies. The update is a real single-card gain — 2,286 tok/s prefill and 146 tok/s decode at a 20K prompt on Q4, up 47% and 87% on v1.2.12's 1,556 and 78, and Q8 at 512K now loads on one card where it used to refuse. Two cards buy prompt speed and wreck answer speed: 4,271 against 444 tok/s prefill at 100K on the 512K setting, but 9 against 97 decode, and Q8 on two cards at 512K returns NaN on every request. Four probes rule out the cache, drafting, the GPU-scale env and the peer link: two cards hold 38.2 GB of the model in VRAM, read nothing from disk, and still decode at 9.4 tok/s, so the cost is the per-layer hop itself. The release note's 182 tok/s answer figure on two cards does not reproduce here (11.8 measured).
+
+![Maya v1.2.15 one and two cards at 512K](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/v1215-524k.png)
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 
