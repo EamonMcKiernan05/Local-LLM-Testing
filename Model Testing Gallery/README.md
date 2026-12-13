@@ -12,12 +12,17 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | Model | Builds | Prompts |
 |---|---|---|
 | DeepSeek V4.1 Flash — DeepSeek Harness | `DeepSeek-V4.1-Flash-1017/` — 49 builds | `prompts/` |
+| DeepSeek V4.1 Flash — MiniMax Code | `DeepSeek V4.1 Flash 1017/` — 8 builds | `prompts/` |
 | Qwen 4 Max — DeepSeek Harness | `Qwen 4 Max/` — 39 builds | `prompts/` |
 | Qwen 4 35B A3B — DeepSeek Harness | `Qwen 4 35B A3B/` — 36 builds | `prompts/` |
+| Qwen 4 35B A3B — MiniMax Code | `Qwen4 35B A3B/` — 5 builds | `prompts/` |
 | Muse Ember 1.1 — DeepSeek Harness | `Muse Ember 1.1/` — 13 builds | `prompts/` |
+| Muse Ember 1.1 — MiniMax Code | `Muse 1.1/` — 7 builds | `prompts/` |
 | MiniMax M4 — DeepSeek Harness | `Minimax M4/`, `Minimax M4/colosseum/` — 9 builds | `prompts/` |
 | MiniMax M4 — Qoder | `Minimax M4/` — 13 builds | `prompts/` |
+| MiniMax M4 — MiniMax Code | `MiniMax M4/` — 4 builds | `prompts/` |
 | GLM-5.4 — DeepSeek Harness | `GLM-5.4/` — 29 builds | `prompts/` |
+| GLM-5.4 — MiniMax Code | `GLM-5.4/` — 1 build | `prompts/` |
 | Step 5 — DeepSeek Harness | `Step 5/` — 14 builds | `prompts/` |
 | Inkling-2-Mini — DeepSeek Harness | `Inkling-2-Mini/` — 15 builds | `prompts/` |
 | Ling-3.2-Air — DeepSeek Harness | `Ling-3.2-Air Maya L/` — 9 builds | `prompts/` |
@@ -30,6 +35,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | HungerG — DeepSeek Harness | `HungerG/` — 12 builds | `prompts/` |
 | SubQ Savant 1.4 — DeepSeek Harness | `SubQ Savant 1.4/` — 1 build | `prompts/` |
 | Tinsel Alpha — DeepSeek Harness | `Tinsel Alpha/` — 11 builds | `prompts/` |
+| Astra 6.3 — MiniMax Code | `Astra 6.3/` — 4 builds | `prompts/` |
 
 `serving.json` holds the per-build provenance the page shows — provider, harness, model, and the
 serving config where one was recorded. Builds with no recorded provider are not shipped.
