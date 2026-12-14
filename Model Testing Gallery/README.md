@@ -11,8 +11,8 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 
 | Model | Builds | Prompts |
 |---|---|---|
-| DeepSeek V4.1 Flash — DeepSeek Harness | `DeepSeek-V4.1-Flash-1017/` — 49 builds | `prompts/` |
-| DeepSeek V4.1 Flash — MiniMax Code | `DeepSeek V4.1 Flash 1017/` — 8 builds | `prompts/` |
+| DeepSeek V4.1 Flash 1017 — DeepSeek Harness | `DeepSeek-V4.1-Flash-1017/` — 49 builds | `prompts/` |
+| DeepSeek V4.1 Flash 1017 — MiniMax Code | `DeepSeek V4.1 Flash 1017/` — 9 builds | `prompts/` |
 | Qwen 4 Max — DeepSeek Harness | `Qwen 4 Max/` — 39 builds | `prompts/` |
 | Qwen 4 35B A3B — DeepSeek Harness | `Qwen 4 35B A3B/` — 36 builds | `prompts/` |
 | Qwen 4 35B A3B — MiniMax Code | `Qwen4 35B A3B/` — 5 builds | `prompts/` |
