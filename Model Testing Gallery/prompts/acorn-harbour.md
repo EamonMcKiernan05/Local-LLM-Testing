@@ -1,4 +1,4 @@
-# 062 — Acorn Harbour
+# Acorn Harbour
 
 Build a complete riverside hamlet for thumb-sized inhabitants around the roots of one oak stump. The harbour is a puddle deep enough to float an acorn-cap coracle, and a single raindrop is a harbour-sized event.
 

@@ -1,4 +1,4 @@
-# 005 — Linen on the Bleaching Green
+# Linen on the Bleaching Green
 
 Create a river-island bleaching green with lengths of white linen pinned across closely mown grass. One loose corner lets the wind underneath and briefly shows the damp shape it has left on the turf.
 
