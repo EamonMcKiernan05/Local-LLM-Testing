@@ -36,6 +36,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | SubQ Savant 1.4 — DeepSeek Harness | `SubQ Savant 1.4/` — 1 build | `prompts/` |
 | Tinsel Alpha — DeepSeek Harness | `Tinsel Alpha/` — 11 builds | `prompts/` |
 | Astra 6.3 — MiniMax Code | `Astra 6.3/` — 4 builds | `prompts/` |
+| M4 + DSeek | `M4 + DSeek/` — 1 build | `prompts/` |
 
 `serving.json` holds the per-build provenance the page shows — provider, harness, model, and the
 serving config where one was recorded. Builds with no recorded provider are not shipped.
