@@ -53,6 +53,9 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q4_K_XL (two V100s, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 512K (measured to 410.0K) | **4,270.9 tok/s** (100K) | 12 → 9 tok/s | 18 |
 | Qwen4-35B-A3B UD-Q8_K_XL (one V100, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 512K (measured to 20.6K) | **137.3 tok/s** (1K) | 33 → 18 tok/s | 8 |
 | Qwen4-35B-A3B UD-Q8_K_XL (two V100s, q8 KV) | Project Maya v1.2.15 | 2026-12-13 | 262K (measured to 248.6K) | **4,263.8 tok/s** (100K) | 12 → 9 tok/s | 8 |
+| Qwen4-35B-A3B UD-Q4_K_XL (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 512K (measured to 483.7K) | **4,363.1 tok/s** (100K) | 155 → 99 tok/s (1K → 500K) | 19 |
+| Qwen4-35B-A3B UD-Q8_K_XL (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 512K (measured to 483.7K) | **4,530.3 tok/s** (100K) | 116 → 78 tok/s (1K → 500K) | 19 |
+| Qwen4-35B-A3B UD-Q8_K_XL + BF16 n-gram table (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 262K (measured to 250.7K) | **4,515.6 tok/s** (100K) | 115 → 94 tok/s (1K → 250K) | 9 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
@@ -97,13 +100,19 @@ Unsloth's UD-Q4_K_XL (36.24 GB) and UD-Q8_K_XL (62.29 GB) on both engines, q8 KV
 
 Full record: **[`Qwen4-35B-A3B - Maya v1.2.15 on one and two V100s/`](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/)**
 
-The v1.2.12 rows re-run on v1.2.15 with both GPU topologies. The update is a real single-card gain — 2,286 tok/s prefill and 146 tok/s decode at a 20K prompt on Q4, up 47% and 87% on v1.2.12's 1,556 and 78, and Q8 at 512K now loads on one card where it used to refuse. Two cards buy prompt speed and wreck answer speed: 4,271 against 444 tok/s prefill at 100K on the 512K setting, but 9 against 97 decode, and Q8 on two cards at 512K returns NaN on every request. Four probes rule out the cache, drafting, the GPU-scale env and the peer link: two cards hold 38.2 GB of the model in VRAM, read nothing from disk, and still decode at 9.4 tok/s, which leaves the per-token card crossing as the surviving explanation rather than a proven one. The release note's 182 tok/s answer figure on two cards does not reproduce here (11.8 measured).
+The v1.2.12 rows re-run on v1.2.15 with both GPU topologies. The update is a real single-card gain — 2,286 tok/s prefill and 146 tok/s decode at a 20K prompt on Q4, up 47% and 87% on v1.2.12's 1,556 and 78, and Q8 at 512K now loads on one card where it used to refuse. Two cards buy prompt speed and wreck answer speed: 4,271 against 444 tok/s prefill at 100K on the 512K setting, but 9 against 97 decode, and Q8 on two cards at 512K returns NaN on every request. Four probes rule out the cache, drafting, the GPU-scale env and the peer link: two cards hold 38.2 GB of the model in VRAM, read nothing from disk, and still decode at 9.4 tok/s, which leaves the per-token card crossing as the surviving explanation rather than a proven one. The release note's 182 tok/s answer figure on two cards does not reproduce here (11.8 measured). (Resolved: the gap was an engine bug fixed in v1.2.16 — see the next entry.)
 
 ![Maya v1.2.15 one and two cards at 512K](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/v1215-524k.png)
 
 Second pass with the fastest flags (`--vram-reserve-mib 512`, MTP drafting, no fast-drafting): 4-bit stays on one card at 2,286/139 for a 20K prompt, and 8-bit moves to two cards, where it reads a 20K prompt at 3,520 tok/s against 115 on one card with decode unchanged at ~10. MTP drafts are kept 72-85% of the time on one card at every depth — the "0 of 6 kept" seen earlier was a two-card artefact, not a drafter fault. Q8 on two cards remains a coin flip: the 256K arm failed with `non-finite logits` from the first token on the same flags that ran clean four hours earlier, and the 512K arm that failed at midday ran clean in the evening.
 
 ![Maya v1.2.15 fastest configuration](Qwen4-35B-A3B%20-%20Maya%20v1.2.15%20on%20one%20and%20two%20V100s/v1215-tuned.png)
+
+### Qwen4-35B-A3B on Maya v1.2.16 — two cards after the peer-copy hotfix
+
+Full record: **[`Qwen4-35B-A3B - Maya v1.2.16 on two V100s/`](Qwen4-35B-A3B%20-%20Maya%20v1.2.16%20on%20two%20V100s/)**
+
+v1.2.16 is the hotfix for the two-card fault this box hit on v1.2.15: on PCIe systems with ACS/IOMMU enabled, CUDA peer access can enable while peer copies silently return zeros, so the engine now probes each GPU pair at load and stages the copies through the host when the probe fails. On the same 20K prompt, 262,144 configured and Q4, prefill goes 3,442.5 → 3,805.4 tok/s and decode **12.9 → 127.4**, with MTP drafts kept 81/208 → 131/212. Four full ladders (Q4 and Q8, at 262,144 and 524,288) then run clean: prefill tops out at 4,363 tok/s (Q4) and 4,530 tok/s (Q8) at 100K, decode falls gently to 99 and 78 tok/s at the 483,701-token ceiling instead of collapsing, and the Q8 `non-finite logits` disappear. The 41 GB BF16 n-gram table (`--ple`) was also laddered at 262,144: identical to the Q8_0 table within about 1% at every depth, 4,267 / 94.4 at 250K. The remaining gap to the vendor's 182 tok/s is the host-staged path under IOMMU; real peer copies would need IOMMU/ACS off and a reboot.
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 

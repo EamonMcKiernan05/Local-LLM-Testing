@@ -1,5 +1,7 @@
 # Qwen4-35B-A3B on Maya v1.2.15 — one V100 and two V100s
 
+> **Correction (14 December 2026): the two-card decode collapse and the Q8 NaN failures recorded below were an engine bug, fixed in Maya v1.2.16.** v1.2.16 probes each GPU pair's peer copies at load and stages them through the host when they fail (this box has IOMMU enabled). On the same prompt and flags the decode rate went 12.9 → 127.4 tok/s. The measurements here stand as v1.2.15 data; the explanation offered for the collapse is superseded — see `Qwen4-35B-A3B - Maya v1.2.16 on two V100s/`.
+
 **Verdict: on this box one card is the fast way to run this model, and two cards are the fast way to read a long prompt. Splitting the layers across both V100s multiplies prompt speed by 1.6x at a 20K prompt under 256K and by 8-15x under 512K, where the single card has had to push part of the model into host memory, and it divides answer speed by about 12 at every size. No flag we can reach changes that.**
 
 Maya v1.2.15 (tag `v1.2.15`, engine `0.1.0-dev+v1.2.15`), Unsloth `UD-Q4_K_XL` (36.24 GB) and `UD-Q8_K_XL` (62.29 GB), q8 cache throughout, Code corpus, 2 reps of 128 generated tokens per depth. Sampling was temperature 0.5 with seed 12345 — the harness's own values. The `--temp` flag was passed but never applied by `bench.py` until it was fixed on 13 December at 19:10, so every number in this batch is at 0.5, not the 1.0 the command lines suggested. top-k, top-p and min-p are whatever the engine defaults to: the OpenAI-backend payload sends only temperature and seed.
