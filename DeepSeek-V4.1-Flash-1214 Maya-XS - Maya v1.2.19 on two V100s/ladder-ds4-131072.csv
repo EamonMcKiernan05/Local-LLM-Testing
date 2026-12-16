@@ -1,0 +1,8 @@
+quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,reused_tokens,fresh_tokens,prefill_ms,prefill_tok_s,gen_tokens,decode_ms,decode_tok_s,finish,wall_s
+maya_xs_iq1_s,131072,1k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,1039,0,1039,5077.0,204.648,256,9542.0,26.829,length,14.6
+maya_xs_iq1_s,131072,2k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,2095,0,2095,7334.0,285.656,256,9279.0,27.589,length,16.6
+maya_xs_iq1_s,131072,8k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,8606,0,8606,12820.0,671.295,256,8422.0,30.397,length,21.3
+maya_xs_iq1_s,131072,20k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,22327,0,22327,21933.0,1017.964,256,8766.0,29.204,length,30.8
+maya_xs_iq1_s,131072,60k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,55571,0,55571,44735.0,1242.226,256,9954.0,25.718,length,54.8
+maya_xs_iq1_s,131072,100k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,92998,0,92998,71217.0,1305.84,256,9358.0,27.356,length,80.8
+maya_xs_iq1_s,131072,113k,"0,1",dspark_off_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,127199,0,127199,96456.0,1318.726,256,10226.0,25.034,length,107.0
