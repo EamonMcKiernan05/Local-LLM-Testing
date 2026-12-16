@@ -1,0 +1,21 @@
+run,lever,decode_c1_median,decode_samples,prefill_4096_tok_s,prefill_32768_tok_s
+e0-baseline,baseline (first run, cold page cache),27.82,"29.7 27.0 26.2 28.7 30.9 22.7",434.5,629.7
+e1-chunk32k,--prefill-chunk 32768,14.57,"14.5 9.6 14.7 18.1 14.1 15.1",375.8,1036.2
+e2-cpu28,--cpu-threads 28,23.89,"23.8 24.0 22.8 24.6 26.4 23.6",491.3,1088.9
+e3-rammargin2,DS4_RAM_MARGIN_GB=2,24.84,"16.2 24.4 26.7 26.3 25.3 24.2",257.8,395.7
+e4-reserve300,--vram-reserve-mib 300 (wrong flag for this engine),failed to start,,
+e5-ssdcache,--ssd-cache auto,23.76,"23.9 23.6 22.7 24.0 26.6 23.2",489.6,1089.6
+e6-chunkauto,DS4_CHUNK_AUTO=1,27.50,"27.9 27.1 26.7 28.8 27.9 27.0",563.2,1146.8
+e7-streamkeep,DS4_STREAM_TIE=keep,26.56,"27.5 25.9 24.9 27.7 27.2 25.9",483.7,1016.3
+e8-visionoff,--vision off,27.69,"28.1 27.3 26.0 29.0 31.1 27.0",496.5,1090.5
+e9-suffix0,--suffix-draft 0,26.70,"27.0 27.4 25.6 28.1 25.3 26.4",487.2,1095.2
+c0-baseline-repeat,baseline control repeat,26.98,"28.0 26.3 26.5 28.8 26.7 27.2",479.4,1085.7
+c6-chunkauto-repeat,DS4_CHUNK_AUTO=1 repeat,26.87,"27.5 26.7 25.8 28.4 27.1 26.1",562.4,910.4
+c7-fusions,same-bits fusions env set,29.38,"29.9 28.9 28.1 30.5 30.2 28.5",499.9,1091.3
+c4-reserve300,--reserve-mib 300,28.01,"28.3 27.7 27.4 29.5 30.1 27.4",500.8,1086.0
+c8-chunkauto-fusions,chunkauto + fusions,28.95,"29.7 28.5 29.0 31.0 28.9 28.0",559.6,1156.2
+c9-chunkauto-visionoff,chunkauto + --vision off,27.70,"27.9 27.1 26.1 28.9 27.7 27.7",592.1,1158.5
+d1-fusions-repeat,fusions repeat,28.83,"29.4 28.2 27.5 30.3 29.9 27.8",487.3,1087.3
+d2-fusions-reserve300,fusions + --reserve-mib 300,29.41,"29.6 29.6 28.2 31.0 28.2 29.2",500.1,1028.6
+d3-fusions-reserve300-chunkauto,fusions + --reserve-mib 300 + DS4_CHUNK_AUTO=1 (final),29.52,"29.8 29.6 28.0 31.0 29.5 28.1",558.1,1148.5
+d4-chunkauto-reserve300,chunkauto + --reserve-mib 300,27.47,"27.8 26.3 25.5 29.2 28.7 27.1",571.5,1150.2

@@ -56,6 +56,7 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q4_K_XL (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 512K (measured to 483.7K) | **4,363.1 tok/s** (100K) | 155 → 99 tok/s (1K → 500K) | 19 |
 | Qwen4-35B-A3B UD-Q8_K_XL (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 512K (measured to 483.7K) | **4,530.3 tok/s** (100K) | 116 → 78 tok/s (1K → 500K) | 19 |
 | Qwen4-35B-A3B UD-Q8_K_XL + BF16 n-gram table (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 262K (measured to 250.7K) | **4,515.6 tok/s** (100K) | 115 → 94 tok/s (1K → 250K) | 9 |
+| DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, two V100s, q8 KV) | Project Maya v1.2.19 | 2026-12-16 | 131K (measured to 127.2K) | **1,318.7 tok/s** (113K) | 26.8 → 25.0 tok/s (1K → 113K) | 7 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
@@ -113,6 +114,12 @@ Second pass with the fastest flags (`--vram-reserve-mib 512`, MTP drafting, no f
 Full record: **[`Qwen4-35B-A3B - Maya v1.2.16 on two V100s/`](Qwen4-35B-A3B%20-%20Maya%20v1.2.16%20on%20two%20V100s/)**
 
 v1.2.16 is the hotfix for the two-card fault this box hit on v1.2.15: on PCIe systems with ACS/IOMMU enabled, CUDA peer access can enable while peer copies silently return zeros, so the engine now probes each GPU pair at load and stages the copies through the host when the probe fails. On the same 20K prompt, 262,144 configured and Q4, prefill goes 3,442.5 → 3,805.4 tok/s and decode **12.9 → 127.4**, with MTP drafts kept 81/208 → 131/212. Four full ladders (Q4 and Q8, at 262,144 and 524,288) then run clean: prefill tops out at 4,363 tok/s (Q4) and 4,530 tok/s (Q8) at 100K, decode falls gently to 99 and 78 tok/s at the 483,701-token ceiling instead of collapsing, and the Q8 `non-finite logits` disappear. The 41 GB BF16 n-gram table (`--ple`) was also laddered at 262,144: identical to the Q8_0 table within about 1% at every depth, 4,267 / 94.4 at 250K. The remaining gap to the vendor's 182 tok/s is the host-staged path under IOMMU; real peer copies would need IOMMU/ACS off and a reboot.
+
+### DeepSeek-V4.1-Flash-1214 Maya-XS on Maya v1.2.19 — tuned, two V100s, 131K context
+
+Full record: **[`DeepSeek-V4.1-Flash-1214 Maya-XS - Maya v1.2.19 on two V100s/`](DeepSeek-V4.1-Flash-1214%20Maya-XS%20-%20Maya%20v1.2.19%20on%20two%20V100s/)**
+
+DeepSeek-V4.1-Flash-1214, Maya-XS IQ1_S (278.1 GB in 5 shards), 131,072 context, q8 KV, both V100s, temperature 1.0 / top_k 20 / top_p 0.95 / min_p 0.05. A 19-config sweep against the stock setup config found a same-bits fusion set (+8.9 % decode), `--reserve-mib 300` (+4 %) and `DS4_CHUNK_AUTO=1` (+15 % prefill). Cold ladder: **1,318.7 tok/s prefill and 25.0 tok/s decode at a 127,199-token prompt**, peak decode 30.4 tok/s at 8K. A 120K rung overshot the context (134,200 tokens, HTTP 400) and is recorded as failed; 113K is the top rung.
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 
