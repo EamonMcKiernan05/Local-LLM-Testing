@@ -1,0 +1,2 @@
+quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,reused_tokens,fresh_tokens,prefill_ms,prefill_tok_s,gen_tokens,decode_ms,decode_tok_s,finish,wall_s
+maya_xs_iq1_s,1048576,128k,"0,1",dspark_on_suffix_lookup_on,256,1.0,20,0.95,0.05,12345,127385,0,127385,97016.0,1313.031,256,14514.0,17.638,length,111.8

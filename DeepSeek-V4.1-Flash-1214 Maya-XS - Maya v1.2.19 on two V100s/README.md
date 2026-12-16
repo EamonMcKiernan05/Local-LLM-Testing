@@ -39,6 +39,7 @@ Same tuned config with `--max-context 1048576` only (q8 KV, both cards, DSpark o
 - At the same ~127K prompt the 1M-context server is level with the 131K-context ladder (1,321.3 vs 1,318.7 prefill, 24.2 vs 25.0 decode): the bigger context costs nothing at short prompts.
 - The top rung is 1,038,591 prompt tokens (99.0 % of 1,048,576, leaving 9,729 for the 256-token generation). The harness sliced 1,047,800 by the pack tokenizer; the engine's own tokenizer counts 0.5–0.9 % fewer at every rung (128,000 → 127,385, 256,000 → 254,054, …).
 - All six rungs generated the full 256 tokens (`finish = length`), reused 0.
+- **DSpark on, 128K rung, same config:** decode **17.6 tok/s** against 24.2 with DSpark off (drafts 136 of 197 kept, 69 % — DSpark 131 of 190; prefill 1,313.0 tok/s). The drafter also costs VRAM: 7,452 experts in VRAM against 7,581, and the CPU lane's RAM copies were not made (8,292 experts read in place from the model's files). Maya's own setup calibration said the same at 131K: 14.0 vs 23.0 tok/s combined. Raw: [`ladder-ds4-1m-dspark-128k.csv`](ladder-ds4-1m-dspark-128k.csv).
 
 Raw: [`ladder-ds4-1048576.csv`](ladder-ds4-1048576.csv) (one row per depth, engine-log timings).
 
@@ -86,6 +87,7 @@ The first baseline (e0) had a cold page cache; the control repeat (c0) is the ba
 
 - `ladder-ds4-131072.csv` — the cold-start depth ladder (engine-log timings; wall from the harness).
 - `ladder-ds4-1048576.csv` — the same ladder re-run at 1,048,576 context (six rungs, 128K → 1,038,591 prompt tokens).
+- `ladder-ds4-1m-dspark-128k.csv` — the 128K rung with `--dspark on` (single measurement, DSpark-on comparison).
 - `tuning-sweep.csv` — every sweep and confirm run (decode samples included).
 - Batch details: `quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,reused_tokens,fresh_tokens,prefill_ms,prefill_tok_s,gen_tokens,decode_ms,decode_tok_s,finish,wall_s`.
 
