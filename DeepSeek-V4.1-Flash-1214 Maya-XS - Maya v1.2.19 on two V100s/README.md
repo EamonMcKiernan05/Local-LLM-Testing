@@ -1,6 +1,6 @@
-# DeepSeek-V4.1-Flash-1214 Maya-XS on Maya v1.2.19 — two V100s, 128K context, tuned
+# DeepSeek-V4.1-Flash-1214 Maya-XS on Maya v1.2.19 — two V100s, 128K and 1M context, tuned
 
-**Verdict: DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, 278.1 GB) runs on this box at 1,318.7 tok/s prefill and 25.0 tok/s decode for a 127,199-token prompt, 131,072 context, q8 KV, both V100s. A one-lever-at-a-time sweep (19 configurations) found a same-bits fusion set worth +8.9 % decode, a 300 MiB VRAM reserve worth +4 %, and prompt-chunk auto worth +15 % prefill; the combined config is what the ladder below measures.**
+**Verdict: DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, 278.1 GB) runs on this box at 1,318.7 tok/s prefill and 25.0 tok/s decode for a 127,199-token prompt, 131,072 context, q8 KV, both V100s. A one-lever-at-a-time sweep (19 configurations) found a same-bits fusion set worth +8.9 % decode, a 300 MiB VRAM reserve worth +4 %, and prompt-chunk auto worth +15 % prefill; the combined config is what the ladder below measures. Re-run at 1,048,576 context it loads and holds 767.7 tok/s prefill / 21.1 decode at a 1,038,591-token prompt (99.0 % of context).**
 
 Maya v1.2.19 (tag `v1.2.19`), DeepSeek-V4.1-Flash-1214 `Maya-XS` quant, **131,072 context**, q8 KV cache, both Tesla V100-PCIE-32GB cards, vision on, refusal ablation loaded but off by default (`--ablate-default off`), DSpark off. One cold request per depth with a fresh Maya start, Code corpus, temperature 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345, 256-token cap. Every row generated the full 256 tokens (`finish = length`), so every decode figure is a real sample.
 
@@ -21,6 +21,26 @@ Maya v1.2.19 (tag `v1.2.19`), DeepSeek-V4.1-Flash-1214 `Maya-XS` quant, **131,07
 - **The 120K rung failed** (kept as a result, not a retry): the harness's ratio-estimate sizer built a 134,200-token prompt, and Maya returned HTTP 400 `maximum context length is 131072 tokens; prompt (134200 tokens) + max tokens (256) exceed`. The top rung was run at **113K → 127,199 tokens (97.0 % of the 131,072 context)** instead.
 
 Raw: [`ladder-ds4-131072.csv`](ladder-ds4-131072.csv) (one row per depth, engine-log timings).
+
+## The 1M ladder — 1,048,576 context
+
+Same tuned config with `--max-context 1048576` only (q8 KV, both cards, DSpark off). At 1M the caches take 0.58 GB (CUDA0) + 0.54 GB (CUDA1), against 0.07 GB each at 131,072, and **7,580 of 15,360 experts fit in VRAM** (3,701 + 3,879) against 7,755 at 128K. The first load came 192 MiB short of the 300 MiB reserve, so Maya restarted once keeping 128 MiB more free; the loaded state shows 450 / 448 MiB free per card. Fresh Maya start per depth, Code corpus (`code-large` books — the small code books top out near 300K tokens), exact tokenizer slicing, temperature 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345, 256-token cap.
+
+| depth | prompt tokens | % of context | prefill tok/s | decode tok/s | wall s |
+|---:|---:|---:|---:|---:|---:|
+| 128K | 127,385 | 12.1 | 1,321.3 | 24.2 | 107.3 |
+| 256K | 254,054 | 24.2 | 1,234.7 | 30.6 | 214.9 |
+| 512K | 507,781 | 48.4 | 1,046.0 | 23.2 | 497.7 |
+| 768K | 760,860 | 72.6 | 883.8 | 22.5 | 874.0 |
+| 960K | 951,555 | 90.7 | 791.8 | 20.0 | 1,216.8 |
+| 1,047,800 | 1,038,591 | 99.0 | 767.7 | 21.1 | 1,367.3 |
+
+- **Prefill falls 42 % across the range** — 1,321.3 tok/s at a 127K prompt → 767.7 at 1,038,591 — and **decode holds 20.0–30.6 tok/s**.
+- At the same ~127K prompt the 1M-context server is level with the 131K-context ladder (1,321.3 vs 1,318.7 prefill, 24.2 vs 25.0 decode): the bigger context costs nothing at short prompts.
+- The top rung is 1,038,591 prompt tokens (99.0 % of 1,048,576, leaving 9,729 for the 256-token generation). The harness sliced 1,047,800 by the pack tokenizer; the engine's own tokenizer counts 0.5–0.9 % fewer at every rung (128,000 → 127,385, 256,000 → 254,054, …).
+- All six rungs generated the full 256 tokens (`finish = length`), reused 0.
+
+Raw: [`ladder-ds4-1048576.csv`](ladder-ds4-1048576.csv) (one row per depth, engine-log timings).
 
 ## The tuning sweep
 
@@ -65,7 +85,10 @@ The first baseline (e0) had a cold page cache; the control repeat (c0) is the ba
 ## Files
 
 - `ladder-ds4-131072.csv` — the cold-start depth ladder (engine-log timings; wall from the harness).
+- `ladder-ds4-1048576.csv` — the same ladder re-run at 1,048,576 context (six rungs, 128K → 1,038,591 prompt tokens).
 - `tuning-sweep.csv` — every sweep and confirm run (decode samples included).
 - Batch details: `quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,reused_tokens,fresh_tokens,prefill_ms,prefill_tok_s,gen_tokens,decode_ms,decode_tok_s,finish,wall_s`.
 
 **Method notes:** harness = `model-bench` `bench.py --backend openai --corpus code --gen 256 --reps 1 --temp 1.0` (with top_k 20 / top_p 0.95 / min_p 0.05 added to its OpenAI request); a fresh Maya start (tmux, `maya.py --config maya-deepseek-1214-maya-xs.json --port 8081 --host 0.0.0.0`) per depth; the bench's own 1K warm-up request then one measured request. Prefill is fresh tokens only (reused 0 on every row). Decode from the engine's own timing (`N generated in ms`). Suffix prompt lookup is on (Maya default); DSpark off.
+
+**1M ladder method:** same harness with `--corpus code-large` and exact tokenizer slicing (the pack tokenizer via `MODEL_BENCH_PACK` under the project-maya venv); fresh Maya start from the tuned config with `--max-context 1048576` (variant `hill-climb-ds4/configs/ds4-1m.json`, log `logs/ds4-1m.log`) per depth. The small `code` books were too short for 512K+ prompts, and `bench.py`'s Sizer was patched to honour `--corpus code-large` (backup `bench.py.bak-pre-1m`).
