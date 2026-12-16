@@ -6,19 +6,13 @@ All configurations and tests done on my local ai server
 
 CPU: Xeon E5 2680 V4
 
-RAM: 32GB DDR4 2400mhz 
+RAM: 64GB DDR4 2400mhz 
 
 GPUs: 2x Tesla V100 32GB
 
 NVME: 512GB + 1TB
 
-Motherboard: MACHINIST X99-MR9A PRO MAX — single socket, no NVLink; 2x PCIe 3.0 x16 + 1x PCIe 2.0 x4 (Electrically x16)
-
-## Planned Upgrades:
-
-+32GB DDR4 2400mhz - already purchased
-
-MACHINIST X99 MR9S - on order
+Motherboard: MACHINIST X99 MR9S
 
 ---
 
