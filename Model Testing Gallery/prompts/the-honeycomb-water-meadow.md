@@ -1,4 +1,4 @@
-# 019 — The Honeycomb Water Meadow
+# The Honeycomb Water Meadow
 
 Build a mound of alpine turf made of lumpy hummocks and small pools. A pair of rubber boots on a timber boardwalk tells the viewer how small this entire wet meadow is.
 
