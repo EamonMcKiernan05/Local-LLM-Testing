@@ -1,0 +1,2 @@
+quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,prefill_tok_s,gen_tokens,decode_tok_s,draft_n,draft_acc,wall_s
+nemochonk_maya_l,262144,20k,"0,1",off,256,1.0,20,0.95,0.05,12345,20047,1014.5,256,80.0,0,0,23.1

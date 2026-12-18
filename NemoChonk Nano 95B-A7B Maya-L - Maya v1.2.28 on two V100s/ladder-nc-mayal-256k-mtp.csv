@@ -1,0 +1,6 @@
+quant,configured_context,depth,gpus,drafting,output_cap,temperature,top_k,top_p,min_p,seed,prompt_tokens,prefill_tok_s,gen_tokens,decode_tok_s,draft_n,draft_acc,wall_s
+nemochonk_maya_l,262144,20k,"0,1",auto (MTP),256,1.0,20,0.95,0.05,12345,20047,847.4,256,95.8,211,141,26.8
+nemochonk_maya_l,262144,60k,"0,1",auto (MTP),256,1.0,20,0.95,0.05,12345,60047,688.5,256,85.9,201,135,90.9
+nemochonk_maya_l,262144,100k,"0,1",auto (MTP),256,1.0,20,0.95,0.05,12345,100048,592.6,256,75.5,196,126,173.1
+nemochonk_maya_l,262144,150k,"0,1",auto (MTP),256,1.0,20,0.95,0.05,12345,150047,501.8,256,68.1,208,126,303.4
+nemochonk_maya_l,262144,250k,"0,1",auto (MTP),256,1.0,20,0.95,0.05,12345,250047,386.9,256,59.7,211,144,652.2

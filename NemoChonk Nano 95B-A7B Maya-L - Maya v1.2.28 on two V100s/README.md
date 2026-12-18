@@ -24,6 +24,24 @@ Maya v1.2.28 (tag `v1.2.28`, commit `63f431a8`), engine `maya-nemochonk` (0.1.0-
 
 Raw: [`ladder-nc-mayal-512k.csv`](ladder-nc-mayal-512k.csv) (one row per depth, engine-log timings).
 
+## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
+
+Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | drafts kept | wall s |
+|---:|---:|---:|---:|---:|---:|
+| 20K | 20,047 | 847.4 | 95.8 | 141 / 211 (67 %) | 26.8 |
+| 60K | 60,047 | 688.5 | 85.9 | 135 / 201 (67 %) | 90.9 |
+| 100K | 100,048 | 592.6 | 75.5 | 126 / 196 (64 %) | 173.1 |
+| 150K | 150,047 | 501.8 | 68.1 | 126 / 208 (61 %) | 303.4 |
+| 250K | 250,047 | 386.9 | 59.7 | 144 / 211 (68 %) | 652.2 |
+
+- **Decode +13 to +21 % vs the 512K drafting-off ladder at the same depth** (95.8 vs 80.1 at 20K), **prefill −24 to −34 %** (847.4 vs 1,276.2 at 20K). MTP accepted 61–68 % of drafts.
+- **The prefill loss splits into context and drafting.** A drafting-off control at 262,144 (20K arm) reads **1,014.5 prefill / 80.0 decode**: the smaller context costs 20.5 % prefill (and no decode), and MTP on top of it costs a further 16.5 % prefill while adding 19.8 % decode.
+- 250K is 250,047 tokens = 95.4 % of the 262,144 context. Prefill falls 54 % and decode 38 % from 20K to 250K.
+
+Raw: [`ladder-nc-mayal-256k-mtp.csv`](ladder-nc-mayal-256k-mtp.csv); control [`control-nc-mayal-256k-off-20k.csv`](control-nc-mayal-256k-off-20k.csv).
+
 ## The two-card path — why `MAYA_NC_AR_P2P=0`
 
 The box's two V100s sit behind ACS/IOMMU where CUDA peer access reports OK but peer copies do not work. `maya-nemochonk`'s own probe passes and it picks P2P paths; on this box they break:
@@ -58,5 +76,5 @@ No screen beat baseline outside ±2 % → the ladder runs the stock config (defa
 
 - **Weights:** `peasantsmith/NemoChonk-Nano-95B-A7B-Preview-Maya-GGUF` → `Maya-L/NemoChonk-Nano-95B-A7B-Preview-Maya-L-MXFP4-00001-of-00002.gguf` (44,087,605,248 B) + `-00002-of-00002.gguf` (15,873,604,288 B), sha256 verified by Maya's own setup; vision `vision/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf` (3.34 GB) from the same repo.
 - **Engine:** Project Maya v1.2.28, commit `63f431a8`; CUDA build `maya-nemochonk` (sm_70), CUDA 12.9, driver 580.178.04. Launch env `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`; args `--backend cuda --gpus 0,1 --max-context 524288 --kv q8 --drafting off` plus the mmproj and refusal-direction files.
-- **Harness:** model-bench 0.1.0 on box .5, run dirs `~/model-bench/runs/2026-12-18T*-nc-mayal-512k-{20k-r2,20k-r3,20k-r4,60k,100k,150k,250k,320k,400k,480k}`; screens `…-nc-screen-{wytc,wyozaki,chunk8192}` and `…-20k-s1`.
+- **Harness:** model-bench 0.1.0 on box .5, run dirs `~/model-bench/runs/2026-12-18T*-nc-mayal-512k-{20k-r2,20k-r3,20k-r4,60k,100k,150k,250k,320k,400k,480k}`; screens `…-nc-screen-{wytc,wyozaki,chunk8192}` and `…-20k-s1`; 256K+MTP runs `…-nc-mayal-256k-mtp-{20k,60k,100k,150k,250k}`; 256K drafting-off control `…2026-12-18T2114Z-nc-mayal-256k-off-20k`.
 - **Method:** one cold request per depth with a fresh Maya start; `--corpus code-large --gen 256 --reps 1 --temp 1`, seed 12345, top_k 20 / top_p 0.95 / min_p 0.05; prompt sliced exactly with the Maya-L GGUF tokenizer (`local tokenizer (exact, gguf Maya-L)`); prefill/decode read from the server's own `timings`. VRAM sampled every arm: 32,226 / 30,690 MiB.
