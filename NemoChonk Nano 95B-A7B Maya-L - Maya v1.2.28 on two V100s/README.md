@@ -43,7 +43,7 @@ The box's two V100s sit behind ACS/IOMMU where CUDA peer access reports OK but p
 
 ## The tuning screens
 
-One lever per fresh load, 20K arm, same config; decode was 80.1 tok/s on every arm.
+One lever per fresh load, 20K arm, same config; decode was 80.1 tok/s on three arms and 80.0 on the ozaki arm.
 
 | arm | lever | prefill tok/s | decode tok/s | verdict |
 |---|---|---:|---:|---|
