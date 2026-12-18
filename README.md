@@ -51,6 +51,7 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q8_K_XL (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 512K (measured to 483.7K) | **4,530.3 tok/s** (100K) | 116 → 78 tok/s (1K → 500K) | 19 |
 | Qwen4-35B-A3B UD-Q8_K_XL + BF16 n-gram table (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 262K (measured to 250.7K) | **4,515.6 tok/s** (100K) | 115 → 94 tok/s (1K → 250K) | 9 |
 | DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, two V100s, q8 KV) | Project Maya v1.2.19 | 2026-12-16 | 131K (measured to 127.2K) | **1,318.7 tok/s** (113K) | 26.8 → 25.0 tok/s (1K → 113K) | 7 |
+| NemoChonk Nano 95B-A7B (Maya-L MXFP4, two V100s, q8 KV) | Project Maya v1.2.28 | 2026-12-18 | 512K (measured to 480K) | **1,276.2 tok/s** (20K) | 80.1 → 36.6 tok/s (20K → 480K) | 8 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
 
@@ -114,6 +115,12 @@ v1.2.16 is the hotfix for the two-card fault this box hit on v1.2.15: on PCIe sy
 Full record: **[`DeepSeek-V4.1-Flash-1214 Maya-XS - Maya v1.2.19 on two V100s/`](DeepSeek-V4.1-Flash-1214%20Maya-XS%20-%20Maya%20v1.2.19%20on%20two%20V100s/)**
 
 DeepSeek-V4.1-Flash-1214, Maya-XS IQ1_S (278.1 GB in 5 shards), 131,072 context, q8 KV, both V100s, temperature 1.0 / top_k 20 / top_p 0.95 / min_p 0.05. A 19-config sweep against the stock setup config found a same-bits fusion set (+8.9 % decode), `--reserve-mib 300` (+4 %) and `DS4_CHUNK_AUTO=1` (+15 % prefill). Cold ladder: **1,318.7 tok/s prefill and 25.0 tok/s decode at a 127,199-token prompt**, peak decode 30.4 tok/s at 8K. A 120K rung overshot the context (134,200 tokens, HTTP 400) and is recorded as failed; 113K is the top rung. Re-run at 1,048,576 context (same tuned config): six cold rungs from 128K to a 1,038,591-token prompt (99.0 % of context), prefill falling 42 % from 1,321.3 to 767.7 tok/s, decode holding 20.0–30.6 tok/s.
+
+### NemoChonk Nano 95B-A7B Maya-L on Maya v1.2.28 — two V100s, 512K context, q8 KV
+
+Full record: **[`NemoChonk Nano 95B-A7B Maya-L - Maya v1.2.28 on two V100s/`](NemoChonk%20Nano%2095B-A7B%20Maya-L%20-%20Maya%20v1.2.28%20on%20two%20V100s/)**
+
+NemoChonk Nano 95B-A7B, Maya-L MXFP4 (59.96 GB, two shards; 72-block megatron repack), 524,288 context, q8 KV, both V100s in tensor-parallel with host all-reduce (`MAYA_NC_TP=1 MAYA_NC_AR_P2P=0` — the box's PCIe peer-to-peer is faulty, without it Maya's default two-card paths hang or answer gibberish), drafting off. Cold ladder, one fresh load per depth: **1,276.2 tok/s prefill and 80.1 tok/s decode at 20,047 tokens; 314.5 prefill / 36.6 decode at 480,047 tokens** (91.6 % of context). Prefill falls 75 % and decode 54 % across the range. At 524,288 the MTP block does not fit beside the q8 KV in TP (`kv.v` OOM at the first request), so drafting is off; 384K with MTP is the alternative (96.8 vs 89.6 tok/s short probe). Screens of `MAYA_NC_GDP_WY` and `--prefill-chunk 8192` were within noise.
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 

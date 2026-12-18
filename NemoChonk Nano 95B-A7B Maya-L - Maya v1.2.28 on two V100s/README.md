@@ -1,0 +1,62 @@
+# NemoChonk Nano 95B-A7B Maya-L on Maya v1.2.28 — two V100s, 512K context, q8 KV
+
+**Verdict: NemoChonk Nano 95B-A7B (Maya-L, 59.96 GB) runs on this box's two V100s at 1,276.2 tok/s prefill and 80.1 tok/s decode for a 20,047-token prompt, and holds 314.5 tok/s prefill / 36.6 tok/s decode at the 480,047-token prompt — 524,288 context, q8 KV, tensor-parallel with host all-reduce, drafting off. The box's PCIe peer-to-peer is faulty, so `MAYA_NC_AR_P2P=0` (host all-reduce) is required: Maya's default two-card paths hang or answer gibberish without it.**
+
+Maya v1.2.28 (tag `v1.2.28`, commit `63f431a8`), engine `maya-nemochonk` (0.1.0-dev+v1.2.28), NemoChonk-Nano-95B-A7B-Preview **Maya-GGUF Maya-L** (two shards, 59.96 GB; MXFP4 routed experts, BF16 dense weights, 72-block megatron repack), **524,288 context**, q8 KV cache (5.31 GiB), both Tesla V100-PCIE-32GB cards tensor-parallel (`--gpus 0,1`, split 50/50, host-AR-f16), drafting off, vision mmproj loaded on demand (0 MiB resident), refusal ablation loaded (`--ablate-default off`). 32,226 / 30,690 MiB VRAM at load. One cold request per depth with a fresh Maya start, code-large corpus (exact tokenizer slicing via the Maya-L GGUF), temperature 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345, 256-token cap. Every row generated the full 256 tokens (`finish = length`).
+
+## The ladder
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | wall s |
+|---:|---:|---:|---:|---:|
+| 20K | 20,047 | 1,276.2 | 80.1 | 19.1 |
+| 60K | 60,047 | 1,012.9 | 72.5 | 63.1 |
+| 100K | 100,048 | 843.4 | 66.3 | 123.3 |
+| 150K | 150,047 | 689.7 | 60.2 | 222.4 |
+| 250K | 250,047 | 505.5 | 49.3 | 500.8 |
+| 320K | 320,047 | 426.6 | 45.3 | 757.9 |
+| 400K | 400,047 | 362.0 | 40.4 | 1,113.9 |
+| 480K | 480,047 | 314.5 | 36.6 | 1,536.3 |
+
+- **Prefill falls 75 % across the range** — 1,276.2 tok/s at 20K → 314.5 at 480K — and **decode falls 54 %**, 80.1 → 36.6 tok/s.
+- The top rung is 480,047 prompt tokens (91.6 % of the 524,288 context, leaving 43,985 for the 256-token generation). Every row is a fresh Maya start, reused 13 prompt tokens only (the harness's cache-defeating tag).
+- **20K needed a re-run.** The first ladder pass at 20K reported a prefill of 20.0 tok/s: Maya closed its thinking at 127 tokens (the `max_tokens 256` request caps its thinking budget) and continued in a second, cached engine call — the harness read that continuation's clock. The engine's own line for the first call is 20,047 tokens (13 reused) in 15,721 ms = 1,274.3 tok/s. The 20K rung was re-run three times: **1,276.2 / 1,276.6 / 1,276.7 tok/s** prefill, 80.1 decode, 256 gen each. The bad attempt is kept on the box as `2026-12-18T1855Z-nc-mayal-512k-20k-ABORTED-CACHED-CONTINUATION` and excluded.
+- 320K and 400K finished in a single engine call (no thinking split); the others ran the split and the figures above are the first call's read plus the summed decode.
+
+Raw: [`ladder-nc-mayal-512k.csv`](ladder-nc-mayal-512k.csv) (one row per depth, engine-log timings).
+
+## The two-card path — why `MAYA_NC_AR_P2P=0`
+
+The box's two V100s sit behind ACS/IOMMU where CUDA peer access reports OK but peer copies do not work. `maya-nemochonk`'s own probe passes and it picks P2P paths; on this box they break:
+
+| config | engine mode | result |
+|---|---|---|
+| default (drafting auto) | layer split GPU0 19L / GPU1 21L+MTP | gibberish, 8.6 tok/s |
+| default, drafting off | tensor-parallel, P2P-push-f16 | request never returns (29-token prompt > 180 s) |
+| `MAYA_NC_AR_P2P=0`, drafting off, 524,288 | tensor-parallel, host-AR-f16 | correct, 89.6 tok/s short probe → the ladder above |
+| `MAYA_NC_AR_P2P=0 MAYA_NC_TP=1`, drafting auto, 262,144 | tensor-parallel +MTP | correct, 96.8 tok/s; 23 drafts offered, 16 accepted |
+| same at 393,216 | tensor-parallel +MTP | correct (`17 × 23 = 391`), fits |
+| same at 524,288 | TP +MTP | loads, first request `cudaMalloc(&kv.v) failed: out of memory` |
+
+- **At 524,288 the MTP block does not fit in TP beside the 5.31 GiB q8 KV** (tried `--reserve-gb` 0.1 and 0.0, `--prefill-chunk 1024`; `kv.v` OOM at the first request), so the 512K ladder runs with drafting off. A 384K config with MTP drafting is a valid alternative (96.8 vs 89.6 tok/s on a short probe) — traded for the deeper context.
+- The llama.cpp-layout `AtomicChat … MXFP4_MOE` GGUF (40 blocks, 1,048 tensors) also loads in `maya-nemochonk` but runs at 0.17 tok/s and emits garbled text; the Maya-L repack (72-block megatron layout, 888 tensors, `general.quantized_by = Maya`) is the layout this engine expects.
+- q8 KV is not the cause of the gibberish — it is fine in the working TP host-AR mode (5.31 GiB at 524,288; the layer-split run at q8 was the broken one).
+
+## The tuning screens
+
+One lever per fresh load, 20K arm, same config; decode was 80.1 tok/s on every arm.
+
+| arm | lever | prefill tok/s | decode tok/s | verdict |
+|---|---|---:|---:|---|
+| baseline | stock config | 1,275.1 | 80.1 | reference |
+| wytc | `MAYA_NC_GDP_WY=tc` | 1,301.2 | 80.1 | within noise (+2.0 %) |
+| wyozaki | `MAYA_NC_GDP_WY=ozaki` | 1,246.6 | 80.0 | within noise (−2.2 %) |
+| chunk8192 | `--prefill-chunk 8192` | 1,275.9 | 80.1 | within noise (+0.1 %) |
+
+No screen beat baseline outside ±2 % → the ladder runs the stock config (defaults: prefill chunk 4096, GDP WY fp32, reserve 0.4 GB). Raw: [`tuning-sweep.csv`](tuning-sweep.csv).
+
+## Provenance
+
+- **Weights:** `peasantsmith/NemoChonk-Nano-95B-A7B-Preview-Maya-GGUF` → `Maya-L/NemoChonk-Nano-95B-A7B-Preview-Maya-L-MXFP4-00001-of-00002.gguf` (44,087,605,248 B) + `-00002-of-00002.gguf` (15,873,604,288 B), sha256 verified by Maya's own setup; vision `vision/mmproj-NemoChonk-Nano-95B-A7B-Preview-BF16.gguf` (3.34 GB) from the same repo.
+- **Engine:** Project Maya v1.2.28, commit `63f431a8`; CUDA build `maya-nemochonk` (sm_70), CUDA 12.9, driver 580.178.04. Launch env `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`; args `--backend cuda --gpus 0,1 --max-context 524288 --kv q8 --drafting off` plus the mmproj and refusal-direction files.
+- **Harness:** model-bench 0.1.0 on box .5, run dirs `~/model-bench/runs/2026-12-18T*-nc-mayal-512k-{20k-r2,20k-r3,20k-r4,60k,100k,150k,250k,320k,400k,480k}`; screens `…-nc-screen-{wytc,wyozaki,chunk8192}` and `…-20k-s1`.
+- **Method:** one cold request per depth with a fresh Maya start; `--corpus code-large --gen 256 --reps 1 --temp 1`, seed 12345, top_k 20 / top_p 0.95 / min_p 0.05; prompt sliced exactly with the Maya-L GGUF tokenizer (`local tokenizer (exact, gguf Maya-L)`); prefill/decode read from the server's own `timings`. VRAM sampled every arm: 32,226 / 30,690 MiB.

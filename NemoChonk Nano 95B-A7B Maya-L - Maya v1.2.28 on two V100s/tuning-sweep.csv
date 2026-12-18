@@ -1,0 +1,5 @@
+run,lever,prompt_tokens,prefill_tok_s,decode_tok_s,gen_tokens,wall_s,verdict
+e0-baseline,stock config,20047,1275.1,80.1,256,19.1,reference
+e1-gdpwy-tc,MAYA_NC_GDP_WY=tc,20047,1301.2,80.1,256,18.8,within noise (+2.0 % prefill / 0 % decode)
+e2-gdpwy-ozaki,MAYA_NC_GDP_WY=ozaki,20047,1246.6,80.0,256,19.4,within noise (-2.2 % prefill / -0.1 % decode)
+e3-chunk8192,--prefill-chunk 8192,20047,1275.9,80.1,256,19.1,within noise (+0.1 % prefill / 0 % decode)
