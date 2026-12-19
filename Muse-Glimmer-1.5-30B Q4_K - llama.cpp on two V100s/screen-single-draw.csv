@@ -1,0 +1,17 @@
+arm,lever,prefill_tok_s,decode_tok_s,drafts_accepted,drafts_generated,note
+muse-base,vendor default (n_max 15),1205.8,28.1,143,1670,
+s-base2,vendor default repeat,1201.8,59.4,203,767,
+s-n4,--spec-draft-n-max 4,1204.4,52.5,166,356,
+s-n8,--spec-draft-n-max 8,1205.3,55.1,197,460,
+s-n12,--spec-draft-n-max 12,1204.4,60.0,203,619,
+s-n20,--spec-draft-n-max 20,1202.4,54.9,198,825,
+s-n30,--spec-draft-n-max 30,1203.5,32.3,157,1431,
+s-pmin50,--spec-draft-p-min 0.5,1203.7,72.2,202,325,
+s-pmin90,--spec-draft-p-min 0.9,1202.1,61.6,173,173,
+s-nmin4,--spec-draft-n-min 4,1202.7,29.7,149,1569,
+s-b4096,-b 4096 -ub 1024,1437.2,34.3,165,1348,
+s-b8192,-b 8192 -ub 2048,1487.3,54.6,199,833,
+s-kvq8,-ctk q8_0 -ctv q8_0,1145.2,29.9,152,1466,
+s-tensor,-sm tensor,,,,,load_fail: llama_context::decode abort with dflash drafter
+s-faoff,-fa off,898.8,56.8,204,740,
+s-ts06,"-ts 0.6,0.4",1090.4,53.2,196,857,

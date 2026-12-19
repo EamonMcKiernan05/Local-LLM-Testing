@@ -52,8 +52,15 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q8_K_XL + BF16 n-gram table (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 262K (measured to 250.7K) | **4,515.6 tok/s** (100K) | 115 → 94 tok/s (1K → 250K) | 9 |
 | DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, two V100s, q8 KV) | Project Maya v1.2.19 | 2026-12-16 | 131K (measured to 127.2K) | **1,318.7 tok/s** (113K) | 26.8 → 25.0 tok/s (1K → 113K) | 7 |
 | NemoChonk Nano 95B-A7B (Maya-L MXFP4, two V100s, q8 KV) | Project Maya v1.2.28 | 2026-12-18 | 512K (measured to 480K) | **1,276.2 tok/s** (20K) | 80.1 → 36.6 tok/s (20K → 480K) | 8 |
+| Muse-Glimmer-1.5-30B (INT4 Q4_K + DFlash drafter, two V100s) | llama.cpp build 13489 | 2026-12-18 | 1M (measured to 1,047K) | **1,440.1 tok/s** (20K) | 60.9 → 47.4 tok/s (20K → 1,047K; peak 91.3 at 500K) | 10 |
 
 Prefill is the best measured value and the depth it was measured at; decode is the per-depth range across the dataset's own depths. Where a dataset compares engine versions, the row carries the newest engine and the section quotes the pair.
+
+### Muse Glimmer 1.5 30B Q4_K on llama.cpp — two V100s, 1,048,576 context, DFlash drafter
+
+Full record: **[`Muse-Glimmer-1.5-30B Q4_K - llama.cpp on two V100s/`](Muse-Glimmer-1.5-30B%20Q4_K%20-%20llama.cpp%20on%20two%20V100s/)**
+
+Muse Glimmer 1.5 (INT4-Q4_K GGUF, 15.69 GB, plus mmproj and the DFlash drafter) on llama.cpp build 13489 (`b4db4ebf8`), the full 1,048,576 trained context on two V100s (layer split; `-sm tensor` aborts at load with the drafter). Fastest config at temp 1 — vendor recipe + `--spec-draft-p-min 0.5 --spec-draft-n-max 12 -b 4096 -ub 1024`, found on a 5-tag paired screen (71.1 vs 54.9 tok/s mean decode for the vendor default): **1,440.1 tok/s prefill and 60.9 tok/s decode at 20,033 tokens; 382.6 prefill / 47.4 decode at 1,047,033 tokens (99.85 % of context)**. Prefill falls 73 % across the range; decode 60.9 → 47.4 is not monotonic — at temp 1 draft acceptance is content-dependent, a single prompt tag swings decode 38–85 tok/s. VRAM 27,388 / 26,794 MiB at load.
 
 ### Nanbeige4.3-3B with its DFlash2 drafter — first run, and where bf16 KV stops
 
