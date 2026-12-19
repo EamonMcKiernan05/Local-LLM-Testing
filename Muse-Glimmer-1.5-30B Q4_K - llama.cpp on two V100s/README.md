@@ -27,6 +27,44 @@ llama.cpp 1.2.0-dev build 13489 (commit `b4db4ebf8`), CUDA 12.9.86, driver 580.1
 
 Raw: [`ladder-muse-1m.csv`](ladder-muse-1m.csv) (one row per depth, model-bench results).
 
+## The p_min 0.85 ladder — same 1,048,576 ctx, same config with `--spec-draft-p-min 0.85`
+
+Run after the objection that a 0.5 cutoff could cost output quality. `p_min` is the drafter's own confidence cutoff — it truncates the draft block and the target's sampler still decides the emitted token (a greedy temp-0 A/B of `p_min 0` vs `0.85` gave the identical 776-character output), so 0.85 was measured as the safer setting.
+
+20K screen (5 fixed tags, 256 gen): `p_min 0.85 + n_max 12 + -b 4096 -ub 1024` → 69.6 tok/s mean decode / 1,431.8 prefill (71.1 / 1,430.1 at 0.5; 54.9 for the vendor default); `p_min 0.85` alone 63.8, `0.85 + n_max 12` 63.7, `0.75 + n_max 12` 68.5.
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | drafts kept | wall s |
+|---:|---:|---:|---:|---:|---:|
+| 20K | 20,033 | 1,441.3 | 73.5 | 196 / 222 (88 %) | 17.5 |
+| 60K | 60,034 | 1,336.8 | 65.6 | 194 / 221 (88 %) | 49.3 |
+| 100K | 100,033 | 1,224.8 | 73.7 | 204 / 251 (81 %) | 86.3 |
+| 150K | 150,033 | 1,107.8 | 84.4 | 215 / 248 (87 %) | 139.9 |
+| 200K | 200,040 | 1,009.2 | 65.6 | 198 / 241 (82 %) | 204.1 |
+| 300K | 300,034 | 853.7 | 70.7 | 211 / 254 (83 %) | 357.9 |
+| 500K | 500,033 | 645.4 | 88.0 | 232 / 243 (96 %) | 779.5 |
+| 750K | 750,033 | 492.2 | 59.2 | 221 / 261 (85 %) | 1,534.6 |
+| 1047K | 1,047,033 | 383.0 | 49.7 | 219 / 240 (91 %) | 2,742.5 |
+
+- Prefill is within 1 % of the 0.5 ladder at every depth (1,441.3 vs 1,440.1 at 20K; 383.0 vs 382.6 at 1,047K). The ladder was paused after 300K for a side test and resumed on a fresh load of the same 0.85 config (VRAM 26,972 / 25,620 MiB at load).
+- Decode moves are tag noise: this run's 20K tag read 73.5 vs 60.9 on the 0.5 ladder's 20K tag; the 5-tag means (69.6 vs 71.1) say the two settings are ~2 % apart.
+
+Raw: [`ladder-muse-1m-pmin85.csv`](ladder-muse-1m-pmin85.csv).
+
+## Greedy vs probabilistic draft sampling — 20K prompt, 512 output tokens
+
+20,033-token prompt, 512 generated tokens, temp 1, 5 fixed tags, `n_max 12 -b 4096 -ub 1024`:
+
+| arm | draft sampling | p_min | decode mean tok/s | range | drafts kept |
+|---|---|---|---:|---|---:|
+| g5-greedy85 | greedy | 0.85 | 76.6 | 65.5–90.1 | 1,983 / 2,182 (91 %) |
+| g5-prob85 | probabilistic | 0.85 | 79.9 | 71.2–84.4 | 2,029 / 2,238 (91 %) |
+| g5-prob0 | probabilistic | 0 | 62.3 | 55.1–77.5 | 2,044 / 6,045 (34 %) |
+| g5-greedy0 | greedy | 0 | 64.7 | 54.9–72.9 | 2,068 / 5,808 (36 %) |
+
+- Probabilistic edges greedy by 3.3 tok/s at `p_min 0.85`, but the paired spread is sd 9.0 (sem 4.0) over five tags — a tie. At `p_min 0` the two also tie (62.3 vs 64.7). The lever is `p_min`: 0.85 keeps the draft block short and acceptance ~91 % versus ~34 % at 0.
+- Both modes emit the target's own sample: greedy samples the target token and accepts the draft only when it equals it; probabilistic samples the draft at the target temperature and verifies by rejection sampling. No quality difference is expected (none measured — no evals run).
+- 512-token means run higher than the 256-token screen (69.6 greedy85) — different generation length, so not a like-for-like row.
+
 ## The fastest config — the temp-1 screen
 
 At temp 1 a single run cannot rank configs. The same vendor config read **28.1 and 59.4 tok/s decode** on two prompt tags (mean accepted length 2.28 vs 4.90), and **37.8–73.6** over five fixed tags. Every comparison below is the mean of **5 fixed prompt tags per arm** (the same five tags for every arm), 20,033-token Code prompt, 256 generated tokens, at the vendor's 262,144 ctx.
@@ -76,5 +114,5 @@ GGML_CUDA_ALLREDUCE=internal /home/eamon/llama.cpp/build/bin/llama-server \
   `dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` 1,883,980,192 B (`f60ab6de…461d2`).
   GGUF metadata: 52 blocks, `context_length` 1,048,576, 32 Q / 2 KV heads, head_dim 128, SWA 2048 on 39 of 52 layers (13 global).
 - **Engine:** llama.cpp 1.2.0-dev build 13489, commit `b4db4ebf8` ("model : support Glimmer 1.5 vision and video"), CUDA 12.9, sm_70. Hybrid SWA KV types (`--cache-type-k-swa`) are not in this build (#35154 open), so f16 KV throughout.
-- **Harness:** model-bench 0.1.0 on box .5; ladder run dir `~/model-bench/runs/2026-12-18T2336Z-muse-1m-ladder`, deep probe `2026-12-18T2253Z-muse-1m-1000k`, winner check `2026-12-18T2248Z-muse-win-check`; screen data `~/muse_sweep/{sweep,phase2,phase3}.jsonl`.
+- **Harness:** model-bench 0.1.0 on box .5; ladder run dir `~/model-bench/runs/2026-12-18T2336Z-muse-1m-ladder`, deep probe `2026-12-18T2253Z-muse-1m-1000k`, winner check `2026-12-18T2248Z-muse-win-check`; p_min 0.85 ladder run dirs `2026-12-19T0635Z-muse-1m-pmin85-ladder` (20K–300K) and `2026-12-19T0700Z-muse-1m-pmin85-ladder-rest` (500K–1047K); screen data `~/muse_sweep/{sweep,phase2,phase3,phase4,phase5}.jsonl`; greedy A/B `~/muse_sweep/ab_greedy_out_pmin{0,85}.txt`.
 - **Method:** ladder — one loaded server at `-c 1048576`, one cold request per depth, prompt cache off, `--corpus code-large --gen 256 --reps 1 --temp 1`, seed 12345, top_p 0.95, top_k 64; prefill/decode from the server's own timings. Screen — the same 5 prompt tags for every arm via model-bench's `dispatch` at 20,033 tokens, means quoted.
