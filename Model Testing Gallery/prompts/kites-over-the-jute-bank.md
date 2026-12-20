@@ -1,4 +1,4 @@
-# 024 — Kites over the Jute Bank
+# Kites over the Jute Bank
 
 Build a miniature kite-flying common on a grassy river levee. Two handmade diamond kites work at very different heights over a bamboo washing platform.
 
