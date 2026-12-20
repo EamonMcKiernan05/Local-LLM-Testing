@@ -1,0 +1,4 @@
+run,config,ctx,kv,vram_mib_per_card,depth_k,prompt_tokens,prefill_tps,decode_tps,gen,wall_s,draft_acc,draft_n
+2026-12-19T1513Z-musedual-q8kv-100k,Q4_K_XL + Q4_K_M drafter + Q4_K_M mmproj,1048576,q8_0,30316,100000,100033,797.3,78.3,256,129.2,211,247
+2026-12-19T2153Z-musedual-q8d-100k-850,Q4_K_XL + Q8_0 drafter + Q8_0 mmproj,850176,q8_0,29792,100000,100033,798.2,71.6,256,129.4,205,238
+2026-12-19T2202Z-musedual-f16-600k-100k,Q4_K_XL + Q8_0 drafter + Q8_0 mmproj,600064,f16,30604,100000,100033,801.4,75.9,256,128.7,208,246

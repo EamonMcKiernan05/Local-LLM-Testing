@@ -92,6 +92,99 @@ At temp 1 a single run cannot rank configs. The same vendor config read **28.1 a
 
 Raw: [`tuning-sweep.csv`](tuning-sweep.csv) (5-tag arms from the paired screen).
 
+## Single card — fastest single-card config, context ceiling, and the single-card ladder (19 Dec)
+
+One card (`CUDA_VISIBLE_DEVICES=0`), same build. Screens: 20,033-token Code prompt, 256 gen, temp 1, 5 fixed tags, at the vendor 262,144 ctx; the two-card control ran the same tags in the same sweep.
+
+| arm | GPUs | mean decode tok/s | mean prefill tok/s | drafts kept |
+|---|---:|---:|---:|---:|
+| s6-win85 (`p_min 0.85, n_max 12`, b4096/ub1024) | 1 | 70.5 | 979.4 | 941 / 1,036 (91 %) |
+| s6-win50 (`p_min 0.5, n_max 12`) | 1 | 72.0 | 972.6 | 994 / 1,469 (68 %) |
+| s6-b8192 (`-b 8192 -ub 2048`) | 1 | 64.4 | 1,075.0 | 901 / 1,002 (90 %) |
+| s6-b2048 (`-b 2048 -ub 1024`) | 1 | 64.2 | 799.0 | 883 / 995 (89 %) |
+| s6-n15 (`n_max 15`) | 1 | 68.8 | 970.4 | 939 / 1,052 (89 %) |
+| **s6-prob85 (probabilistic, p_min 0.85, n_max 12, b4096/ub1024)** | 1 | **79.7** | 971.1 | 1,000 / 1,080 (93 %) |
+| d7-prob85 — two-card control | 2 | 78.9 | 1,437.7 | 1,000 / 1,080 (93 %) |
+| d7-greedy85 — two-card control | 2 | 69.8 | 1,432.3 | 941 / 1,036 (91 %) |
+
+- Single card is not a speed win: decode +0.7–0.8 tok/s over the two-card control, prefill −32 % (971.1 vs 1,437.7). Per-tag rows: [`screen-singlecard.csv`](screen-singlecard.csv).
+- `probabilistic` again beats greedy on both cards (≈ +9 tok/s).
+
+Context probe (single-card config, llama.cpp's default f16 KV):
+
+| ctx | loads | VRAM MiB |
+|---:|---|---:|
+| 393,216 | yes | 26,176 |
+| 524,288 | yes | 28,096 |
+| 655,360 | yes | 30,016 |
+| 786,432 | yes | 31,938 |
+| 917,504 | yes | 32,424 |
+| 946,176 | yes | 32,324 |
+| 950,272 | yes | 32,384 |
+| **954,368** | **yes** | **32,444** |
+| 958,464 | no — OOM at load | — |
+| 966,656 | no — OOM at load | — |
+| 983,040 | no — OOM at load | — |
+| 1,048,576 | no — OOM at load | — |
+
+- Loading is not working: at the 954,368 load (324 MiB free) a 750K and a 953K prompt both died at `n_tokens = 520,192` with HTTP 500 `Compute error` — `ggml_backend_cuda_buffer_type_alloc_buffer: allocating 1432.04 MiB on device 0: cudaMalloc failed: out of memory`, `process_ubatch: failed to allocate graph`. That load also failed a 1,433.81 MiB allocation at start-up.
+- Single-card ladder at that 954,368 load (probabilistic p_min 0.85, n_max 12, b4096/ub1024; code-large, gen 256, temp 1):
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | drafts kept | wall s |
+|---:|---:|---:|---:|---:|---:|
+| 20K | 20,033 | 812.1 | 52.0 | 196 / 204 | 29.7 |
+| 60K | 60,034 | 754.1 | 56.6 | 172 / 207 | 84.6 |
+| 100K | 100,033 | 688.9 | 83.2 | 210 / 227 | 149.2 |
+| 150K | 150,033 | 621.5 | 88.9 | 220 / 237 | 245.8 |
+| 200K | 200,040 | 569.5 | 59.9 | 188 / 222 | 357.5 |
+| 300K | 300,034 | 485.0 | 59.6 | 195 / 224 | 625.7 |
+| 500K | 500,033 | 372.5 | 87.5 | 232 / 240 | 1,349.3 |
+| 750K | — | — | — | — | 1,410.9 — HTTP 500 Compute error |
+| 953K | — | — | — | — | 1,422.5 — HTTP 500 Compute error |
+
+- Prefill reads ~16 % below the 262K-ctx screen (812.1 vs 971.1 at 20K) because the 954K load is 324 MiB from full.
+- At smaller loads the deep prompts work: ctx 600,000 (29,206 MiB) → 599,034-token prompt, **364.2 prefill / 58.1 decode** (1,651 s); ctx 700,000 (30,672 MiB) → 699,033-token prompt, **328.2 / 66.2** (2,136 s). ctx 800,000 (32,138 MiB) crashed on its first request — `CUDA error: out of memory` (`cuMemCreate` in the VMM pool, `ggml_abort`). So the working single-card ceiling with f16 KV is between 700K (proven) and 800K (fails).
+- Raw: [`ctx-probe-singlecard.csv`](ctx-probe-singlecard.csv), [`ladder-singlecard.csv`](ladder-singlecard.csv).
+
+## Unsloth quants and the two-instance-per-card layout (19 Dec)
+
+Downloads from `unsloth/Muse-Glimmer-1.5-30B-GGUF`, all in `/mnt/nvme2`:
+
+| set | files (bytes) | status |
+|---|---|---|
+| Q8_0 | `Muse-Glimmer-1.5-30B-Q8_0.gguf` 29,612,982,336 · `dflash/dflash-…-Q8_0.gguf` 2,959,526,912 · `mmproj-…-Q8_0.gguf` 2,055,298,080 | downloaded 09:57 UTC, not benchmarked |
+| UD-Q4_K_XL | `Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf` 15,686,273,120 · `dflash-…-Q4_K_M.gguf` 1,883,987,232 · `mmproj-…-Q4_K_M.gguf` 1,664,293,824 | served (below) |
+| UD-Q6_K_XL | `Muse-Glimmer-1.5-30B-UD-Q6_K_XL.gguf` 26,245,435,936 | downloaded 22:14 UTC, not served |
+
+### Two llama-server instances, one per V100
+
+From 15:12 UTC two single-card instances serve the unsloth UD-Q4_K_XL set — GPU 0 on :8080, GPU 1 on :8081 (alias `muse-glimmer` on both) — so two sessions run in parallel. Currently: UD-Q4_K_XL + Q8_0 drafter + Q8_0 vision tower, f16 KV, ctx 600,064.
+
+```
+CUDA_VISIBLE_DEVICES=$i GGML_CUDA_ALLREDUCE=internal /home/eamon/llama.cpp/build/bin/llama-server \
+  -m /mnt/nvme2/Muse-Glimmer-1.5-30B-UD-Q4_K_XL/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf \
+  --mmproj /mnt/nvme2/Muse-Glimmer-1.5-30B-Q8/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf \
+  --image-max-tokens 4096 \
+  --model-draft /mnt/nvme2/Muse-Glimmer-1.5-30B-Q8/dflash/dflash-Muse-Glimmer-1.5-30B-Q8_0.gguf \
+  --spec-type draft-dflash --spec-draft-n-max 12 --spec-draft-p-min 0.85 --spec-draft-sampling probabilistic \
+  -ngld 999 -ngl 999 -fa on -b 4096 -ub 1024 -c 600000 -np 1 \
+  --host 0.0.0.0 --port $((8080+i)) --alias muse-glimmer \
+  --temp 1 --top-p 0.95 --top-k 64
+```
+
+| per card | ctx | KV | VRAM MiB | 100K prompt (100,033 tok) |
+|---|---:|---|---:|---|
+| UD-Q4_K_XL + Q4_K_M drafter + Q4_K_M mmproj | 1,048,576 | q8_0 | 30,316 | 797.3 prefill / 78.3 decode (drafts 211/247) |
+| UD-Q4_K_XL + Q8_0 drafter + Q8_0 mmproj | 1,048,576 | q8_0 | 31,714 | **OOM at first request** — `CUDA error: out of memory` |
+| same | 850,176 | q8_0 | 29,792 | 798.2 / 71.6 (205/238) |
+| same | 524,288 | f16 | 29,494 | — |
+| same | 600,064 | f16 | 30,604 | 801.4 / 75.9 (208/246) |
+
+- At 1 M the Q8_0 drafter + Q8_0 vision tower push the card over (31,714 MiB); with the Q4_K_M drafter and vision it fits at 1 M (30,316 MiB).
+- Sampling defaults on both instances are Meta's recommended set — temp 1.0, top_p 0.95, top_k 64 — plus llama.cpp's default min_p 0.05; the GGUF template's `reasoning_effort` defaults to `xhigh`; `--jinja` is on by default in this build.
+- `model-bench`'s OpenAI request payload now sends `top_k` 64 (was 20) for llama.cpp runs; the Strata path keeps 20.
+- Raw: [`dual-instances.csv`](dual-instances.csv).
+
 ## The command
 
 ```
