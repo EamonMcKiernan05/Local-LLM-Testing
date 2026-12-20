@@ -24,6 +24,32 @@ Maya v1.2.28 (tag `v1.2.28`, commit `63f431a8`), engine `maya-nemochonk` (0.1.0-
 
 Raw: [`ladder-nc-mayal-512k.csv`](ladder-nc-mayal-512k.csv) (one row per depth, engine-log timings).
 
+## Maya v1.2.30 — 1,048,576 context with dynamic KV (`--kv auto`)
+
+Maya v1.2.30 (tag `v1.2.30`, commit `7faecada`) adds a dynamic KV cache: `--kv auto` keeps f16 up to 512K tokens and converts the K/V cache in place to q8 past 524,288 (indexer keys stay f16) — 6.25 GiB at the full context. Same Maya-L weights, `--max-context 1048576 --kv auto`, drafting off, `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`: at 1M the engine falls back to a **layer split** (tensor parallel doesn't fit) — GPU 0 19 layers / 23.7 GiB, GPU 1 21 layers / 27.2 GiB — ready in 140.8 s, 31,778 / 32,350 MiB VRAM. Layer split is correct on this version ("17 × 23 = 391"; gibberish on v1.2.28).
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | wall s |
+|---:|---:|---:|---:|---:|
+| 20K | 20,047 | 1,905.6 | 57.7 | 15.1 |
+| 60K | 60,047 | 1,811.5 | 53.7 | 38.2 |
+| 100K | 100,048 | 1,730.8 | 50.4 | 63.0 |
+| 150K | 150,047 | 1,630.1 | 46.8 | 98.1 |
+| 250K | 250,047 | 1,468.4 | 40.1 | 177.8 |
+| 320K | 320,047 | 1,375.3 | 37.5 | 241.8 |
+| 400K | 400,047 | 1,280.8 | 34.1 | 322.4 |
+| 480K | 480,047 | 1,197.3 | 31.4 | 412.3 |
+| 640K | 640,047 | 1,059.1 | 27.3 | 617.6 |
+| 800K | 800,047 | 949.7 | 23.9 | 858.2 |
+| 1000K | 1,000,047 | 841.4 | 20.9 | 1,207.3 |
+| 1047K | 1,047,047 | 819.4 | 20.4 | 1,297.2 |
+
+- Prefill falls 57 % across the range (1,905.6 → 819.4), decode 65 % (57.7 → 20.4).
+- Against the v1.2.28 512K ladder (tensor parallel, q8 KV, drafting off) at the same depth: **prefill +49 % at 20K (1,905.6 vs 1,276.2) to +281 % at 480K (1,197.3 vs 314.5); decode −14 to −28 % (57.7 vs 80.1 at 20K; 31.4 vs 36.6 at 480K)** — the 1M path runs a layer split instead of tensor parallel, so the decode comparison is not like-for-like.
+- The 100K harness cell read 26.0 prefill because Maya closed its thinking at 127 tokens and continued in a second, cached engine call; the engine's first-call line is 100,048 tokens in 57,796 ms = 1,730.8 tok/s; decode 129 @ 50.3 + 92 @ 50.5 → 50.4 (gen 221, not 256).
+- **Caveat:** all 12 depths ran against one loaded server — the per-depth restart loop failed to stop Maya between rungs (the stop script's process match missed the relative-path launch; one `ready in` line in the engine log), so this is not the fresh-load-per-depth protocol of the v1.2.28 ladder above. Reused prompt tokens 13, same cache-defeating tag.
+
+Raw: [`ladder-nc-mayal-1m-dynkv.csv`](ladder-nc-mayal-1m-dynkv.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).

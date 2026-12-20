@@ -52,6 +52,7 @@ Latest measured numbers, one row per model file. Every figure is a real run on b
 | Qwen4-35B-A3B UD-Q8_K_XL + BF16 n-gram table (two V100s, q8 KV) | Project Maya v1.2.16 | 2026-12-14 | 262K (measured to 250.7K) | **4,515.6 tok/s** (100K) | 115 → 94 tok/s (1K → 250K) | 9 |
 | DeepSeek-V4.1-Flash-1214 (Maya-XS IQ1_S, two V100s, q8 KV) | Project Maya v1.2.19 | 2026-12-16 | 131K (measured to 127.2K) | **1,318.7 tok/s** (113K) | 26.8 → 25.0 tok/s (1K → 113K) | 7 |
 | NemoChonk Nano 95B-A7B (Maya-L MXFP4, two V100s, q8 KV) | Project Maya v1.2.28 | 2026-12-18 | 512K (measured to 480K) | **1,276.2 tok/s** (20K) | 80.1 → 36.6 tok/s (20K → 480K) | 8 |
+| NemoChonk Nano 95B-A7B (Maya-L MXFP4, two V100s, dynamic KV) | Project Maya v1.2.30 | 2026-12-19 | 1M (measured to 1,047K) | **1,905.6 tok/s** (20K) | 57.7 → 20.4 tok/s (20K → 1,047K) | 12 |
 | Muse-Glimmer-1.5-30B (INT4 Q4_K + DFlash drafter, two V100s) | llama.cpp build 13489 | 2026-12-18 | 1M (measured to 1,047K) | **1,440.1 tok/s** (20K) | 60.9 → 47.4 tok/s (20K → 1,047K; peak 91.3 at 500K) | 10 |
 | Muse-Glimmer-1.5-30B UD-Q4_K_XL + Q8_0 drafter + Q8_0 vision (one V100 per instance, two instances) | llama.cpp build 13489 | 2026-12-19 | 600K (measured to 100K) | **801.4 tok/s** (100K) | 75.9 tok/s (100K) | 3 |
 
@@ -131,6 +132,8 @@ DeepSeek-V4.1-Flash-1214, Maya-XS IQ1_S (278.1 GB in 5 shards), 131,072 context,
 Full record: **[`NemoChonk Nano 95B-A7B Maya-L - Maya v1.2.28 on two V100s/`](NemoChonk%20Nano%2095B-A7B%20Maya-L%20-%20Maya%20v1.2.28%20on%20two%20V100s/)**
 
 NemoChonk Nano 95B-A7B, Maya-L MXFP4 (59.96 GB, two shards; 72-block megatron repack), 524,288 context, q8 KV, both V100s in tensor-parallel with host all-reduce (`MAYA_NC_TP=1 MAYA_NC_AR_P2P=0` — the box's PCIe peer-to-peer is faulty, without it Maya's default two-card paths hang or answer gibberish), drafting off. Cold ladder, one fresh load per depth: **1,276.2 tok/s prefill and 80.1 tok/s decode at 20,047 tokens; 314.5 prefill / 36.6 decode at 480,047 tokens** (91.6 % of context). Prefill falls 75 % and decode 54 % across the range. At 524,288 the MTP block does not fit beside the q8 KV in TP (`kv.v` OOM at the first request), so drafting is off; 384K with MTP is the alternative (96.8 vs 89.6 tok/s short probe). Screens of `MAYA_NC_GDP_WY` and `--prefill-chunk 8192` were within noise. With drafting on at 262,144 (`--drafting auto`, MTP): 847.4 tok/s prefill / 95.8 decode at 20K → 386.9 / 59.7 at 250K, MTP keeping 61–68 % of drafts; a drafting-off control at the same context reads 1,014.5 / 80.0 at 20K.
+
+**Maya v1.2.30 — 1M context with dynamic KV (19 Dec).** `--kv auto` (f16 to 512K, converted in place to q8 past 524,288; 6.25 GiB at 1,048,576) fits the full 1M context, though at 1M the engine falls back to a layer split (tensor parallel doesn't fit). Ladder (one loaded server, not fresh load per depth): **1,905.6 tok/s prefill / 57.7 decode at 20,047 tokens → 819.4 / 20.4 at 1,047,047**. Against v1.2.28 at the same depth prefill is +49 % (20K) to +281 % (480K), decode −14 to −28 % (layer split vs tensor parallel). The 100K row is the engine's first-call line (1,730.8) — the harness cell read 26.0 from the cached continuation after Maya's 127-token thinking split.
 
 ### Ling-3.2-air (Maya-M and Maya-L) on two V100s — first run, 262,144-token context
 
