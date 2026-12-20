@@ -1,4 +1,4 @@
-# 067 — Swan Boats at the Reed Fair
+# Swan Boats at the Reed Fair
 
 Build a summer fair on a lake island, with a striped ticket kiosk, a small carousel and two white swan pedal boats circling a bed of reeds. Two crossing wakes briefly make a chequered pattern on the open water.
 
