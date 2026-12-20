@@ -90,6 +90,13 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "DeepSeek API"
  },
+ "deepseek-v4-1-flash-1214-alder-island-chain-ferry": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-v4.1-flash-1214",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
  "deepseek-v4-1-flash-1214-aquarium-tunnel": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -98,6 +105,13 @@
   "provider": "DeepSeek API"
  },
  "deepseek-v4-1-flash-1214-army-base": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "DeepSeek API"
+ },
+ "deepseek-v4-1-flash-1214-attic-railway": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "deepseek-flash",
@@ -138,6 +152,13 @@
   "model": "deepseek-flash",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "DeepSeek API"
+ },
+ "deepseek-v4-1-flash-1214-clapwater-bastion": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "deepseek-v4.1-flash-1214",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
  },
  "deepseek-v4-1-flash-1214-cyberpunk-city": {
   "harness": "DeepSeek Harness",
@@ -1427,6 +1448,13 @@
   "note": "Model id as recorded in the Qoder session log; Qoder is the agent IDE that ran the build.",
   "provider": "Qoder"
  },
+ "minimax-m4-m4-cloud-garden": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "MiniMax M4",
+  "note": "Provider and model are the subscription and model Eamon ran the build on; the harness session header is not used for them.",
+  "provider": "MiniMax M Plan"
+ },
  "minimax-m4-melon-house": {
   "harness": "Qoder",
   "kind": "cloud",
@@ -1538,6 +1566,566 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "OpenRouter"
  },
+ "mistral-5-flash-instrumented-kasbah": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-10028": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-1068": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-11496": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13288": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13516": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13820": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13852": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13908": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13976": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-13980": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-14492": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-16004": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-16380": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-16708": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-16720": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-16832": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-17312": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-18312": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-18568": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-18836": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-19016": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-19072": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-20104": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-20764": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-21032": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-21188": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-21516": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-21856": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-22864": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-23800": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-24488": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-24832": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-24912": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-25828": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-25868": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26080": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26148": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26316": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26336": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26792": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-26944": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-27288": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-2756": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-27652": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-27700": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-27728": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-27884": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-28176": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-28952": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29032": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29172": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29448": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29872": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29924": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-29988": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30200": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30292": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30416": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30452": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30612": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30824": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-30992": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31052": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31220": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31300": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31360": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31560": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31752": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-31992": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32164": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32180": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32208": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32224": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32236": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32360": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-32728": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-8020": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-9516": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-flash-instrumented-kasbah-9732": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-flash",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
  "mistral-5-flash-lake-aveline": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
@@ -1560,6 +2148,13 @@
   "provider": "OpenRouter"
  },
  "mistral-5-nano-indigomakers-kasbah": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "mistralai/mistral-5-nano",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "OpenRouter"
+ },
+ "mistral-5-nano-nano-cloud-garden": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "mistralai/mistral-5-nano",
@@ -1727,12 +2322,68 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "OpenRouter"
  },
+ "muse-glimmer-1-5-alder-island-chain-ferry": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "muse-glimmer",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
+ },
+ "muse-glimmer-1-5-clapwater-bastion": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "meta/muse-glimmer-1.5",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Nous Portal"
+ },
+ "muse-glimmer-1-5-lavender-skep-yard": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "muse-glimmer",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "eamon-ai-2"
+ },
+ "muse-glimmer-1-5-rain-in-the-dovecote-court": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "muse-glimmer",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
+ },
+ "muse-glimmer-1-5-sky-temple": {
+  "harness": "DeepSeek Harness",
+  "kind": "local",
+  "model": "muse-glimmer",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Maya"
+ },
+ "muse-glimmer-1-5-the-meander-that-changed-its-mind": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "muse-glimmer",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "eamon-ai-2"
+ },
+ "qwen-4-35b-a3b-acorn-harbour": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
  "qwen-4-35b-a3b-aircraft-hangar": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "Qwen 4 35B A3B",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous Portal"
+ },
+ "qwen-4-35b-a3b-alder-island-chain-ferry": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
  },
  "qwen-4-35b-a3b-aquarium-shop": {
   "harness": "DeepSeek Harness",
@@ -1776,12 +2427,26 @@
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous Portal"
  },
+ "qwen-4-35b-a3b-butterfly-winter-garden": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
  "qwen-4-35b-a3b-christ-the-redeemer": {
   "harness": "DeepSeek Harness",
   "kind": "cloud",
   "model": "Qwen 4 35B A3B",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "Nous Portal"
+ },
+ "qwen-4-35b-a3b-clapwater-bastion": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
  },
  "qwen-4-35b-a3b-dinosaur-gallery": {
   "harness": "DeepSeek Harness",
@@ -2012,6 +2677,20 @@
   "model": "Qwen 4 35B A3B",
   "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
   "provider": "OpenRouter"
+ },
+ "qwen-4-35b-a3b-three-test-r149": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
+ },
+ "qwen-4-35b-a3b-three-test-r158": {
+  "harness": "DeepSeek Harness",
+  "kind": "cloud",
+  "model": "Qwen 4 35B A3B",
+  "note": "Session captured from the harness. Model id as configured there; not checked against the vendor's own model list.",
+  "provider": "Qwen token plan"
  },
  "qwen-4-35b-a3b-wash-day-behind-the-terraces": {
   "harness": "DeepSeek Harness",
