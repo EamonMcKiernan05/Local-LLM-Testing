@@ -93,6 +93,30 @@ Two probes after the ladder, both `--drafting auto` (built-in MTP), same bench (
 
 Raw: [`probe-nc-mayal-135-drafting.csv`](probe-nc-mayal-135-drafting.csv).
 
+## Context ceiling with q8 KV + TP + MTP at v1.2.35 (21 Dec)
+
+Bisect on the `--kv q8 --drafting auto` (MTP) TP config, v1.2.35: each point a fresh load, then a "17 × 23?" probe — every rung answered 391.
+
+| ctx | engine plan | experts off GPU |
+|---:|---|---|
+| 589,824 | tensor-parallel +MTP, KV all VRAM | none |
+| 598,016 | tensor-parallel +MTP, KV all VRAM | none |
+| 602,112 | tensor-parallel +MTP, KV all VRAM | none |
+| 604,160 | layer split 18L/22L +MTP | none |
+| 622,592 | layer split 18L/22L +MTP | none |
+| 655,360 | tensor-parallel +MTP `[kv: q8/stream 32768]` | none |
+| 786,432 | tensor-parallel +MTP `[kv: q8/stream 32768]` | none |
+| 851,968 | tensor-parallel +MTP `[kv: q8/stream 32768]` | none |
+| 884,736 | tensor-parallel +MTP `[kv: q8/stream 32768]` | none |
+| 901,120 | tensor-parallel +MTP `[kv: q8/stream 32768]` | none |
+| 909,312 | layer split +MTP | **232 experts RAM** |
+| 917,504 | layer split +MTP | 239 experts RAM |
+
+- **Max context with everything in VRAM (TP + MTP, q8 KV, no streaming): 602,112 tokens.** At 604,160 the planner goes to a layer split instead (63.7 tok/s short probe vs 87.0 TP).
+- From 655,360 it goes back to TP but turns on **KV streaming** (`kv: q8/stream 32768` — a 32,768-token KV window in VRAM, the rest host-backed in system RAM); that holds TP + MTP with all experts on the GPUs up to **901,120**.
+- **Expert spill starts just above 901,120:** 909,312 → 232 experts on CPU RAM (layer split), 917,504 → 239. (At 1,048,576 on the dynkv config: 594.)
+- The 604,160–622,592 rungs picking layer split while 655,360 picks TP + streaming is the planner's own plan choice, not monotone in context.
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
