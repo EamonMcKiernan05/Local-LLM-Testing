@@ -77,6 +77,22 @@ Same weights, same config as the v1.2.30 ladder above (`maya-nemochonk-maya-l-1m
 
 Raw: [`ladder-nc-mayal-1m-dynkv-v1235.csv`](ladder-nc-mayal-1m-dynkv-v1235.csv).
 
+## Drafting at v1.2.35 — MTP at 1M vs 262K tensor-parallel (21 Dec)
+
+Two probes after the ladder, both `--drafting auto` (built-in MTP), same bench (code-large, gen 256, temp 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345):
+
+| config | depth | prefill tok/s | decode tok/s | drafts kept | wall s |
+|---|---:|---:|---:|---|---:|
+| 1,048,576 ctx, `--kv auto`, layer split +MTP | 20K | 840.6 | 71.8 | 64/96 (67 %) | 27.9 |
+| 262,144 ctx, `--kv q8`, TP +MTP | 20K | 2,903.5 | 107.6 | 82/116 (71 %) | 9.5 |
+| 262,144 ctx, `--kv q8`, TP +MTP | 250K | 2,098.2 | 96.5 | 78/134 (58 %) | 123.1 |
+
+- **At 1M, MTP costs more than it earns:** the new layout (layer split GPU0 18L / GPU1 22L +MTP, load 62.5 s) pushes **594 experts off the GPUs onto CPU RAM** (`experts: 13742 VRAM, 594 RAM`), so prefill halves (840.6 vs 1,898.7 drafting-off) for +17.3 % decode (71.8 vs 61.2).
+- **The 262K tensor-parallel + MTP config is the fastest Mistral 5 Nano result on this box:** 2,903.5 prefill / 107.6 decode at 20K, 2,098.2 / 96.5 at 250K (`tensor-parallel (TP=2, split 50%/50%, host-AR-f16) +MTP`, load 141.9 s). Against v1.2.28 on the same config: prefill 3.4× (20K) / 5.4× (250K), decode +12.3 % / +61.6 % (95.8 → 107.6 at 20K; 59.7 → 96.5 at 250K).
+- Against the 1M dynamic-KV drafting-off ladder this is **+52.9 % prefill / +75.8 % decode at 20K** and +26.2 % / +67.2 % at 250K — but capped at 262,144 context instead of 1,048,576.
+
+Raw: [`probe-nc-mayal-135-drafting.csv`](probe-nc-mayal-135-drafting.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).

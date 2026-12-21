@@ -1,0 +1,4 @@
+config,depth_k,prompt_tokens,prefill_tps,decode_tps,gen,wall_s,drafts_kept,notes
+1M-dynkv-mtp,20000,20047,840.6,71.8,256,27.9,64/96 (67 %),"mtp 62/85, lookup 2/11; experts 13742 VRAM + 594 RAM; first call 135 tok @ 68.6"
+256k-q8-tp-mtp,20000,20047,2903.5,107.6,256,9.5,82/116 (71 %),"mtp 40/56, lookup 42/60; first call 129 tok @ 116.3"
+256k-q8-tp-mtp,250000,250047,2098.2,96.5,256,123.1,78/134 (58 %),"mtp 51/79, lookup 27/55; first call 131 tok @ 93.9"
