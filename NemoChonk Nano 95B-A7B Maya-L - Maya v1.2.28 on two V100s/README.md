@@ -2,6 +2,8 @@
 
 **Verdict: NemoChonk Nano 95B-A7B (Maya-L, 59.96 GB) runs on this box's two V100s at 1,276.2 tok/s prefill and 80.1 tok/s decode for a 20,047-token prompt, and holds 314.5 tok/s prefill / 36.6 tok/s decode at the 480,047-token prompt — 524,288 context, q8 KV, tensor-parallel with host all-reduce, drafting off. The box's PCIe peer-to-peer is faulty, so `MAYA_NC_AR_P2P=0` (host all-reduce) is required: Maya's default two-card paths hang or answer gibberish without it.**
 
+**Latest — Maya v1.2.35, 1,048,576 context, `--kv auto`, drafting off (21 Dec):** 1,898.7 prefill / 61.2 decode at 20,047 tokens → 1,177.9 / 48.5 at 1,047,047; decode +6 % to +138 % and prefill −0.4 % to +44 % v v1.2.30, fresh load per depth, 60 s ready. Section "Maya v1.2.35 — 1M dynamic-KV re-benchmark" below.
+
 Maya v1.2.28 (tag `v1.2.28`, commit `63f431a8`), engine `maya-nemochonk` (0.1.0-dev+v1.2.28), NemoChonk-Nano-95B-A7B-Preview **Maya-GGUF Maya-L** (two shards, 59.96 GB; MXFP4 routed experts, BF16 dense weights, 72-block megatron repack), **524,288 context**, q8 KV cache (5.31 GiB), both Tesla V100-PCIE-32GB cards tensor-parallel (`--gpus 0,1`, split 50/50, host-AR-f16), drafting off, vision mmproj loaded on demand (0 MiB resident), refusal ablation loaded (`--ablate-default off`). 32,226 / 30,690 MiB VRAM at load. One cold request per depth with a fresh Maya start, code-large corpus (exact tokenizer slicing via the Maya-L GGUF), temperature 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345, 256-token cap. Every row generated the full 256 tokens (`finish = length`).
 
 ## The ladder
@@ -49,6 +51,31 @@ Maya v1.2.30 (tag `v1.2.30`, commit `7faecada`) adds a dynamic KV cache: `--kv a
 - **Caveat:** all 12 depths ran against one loaded server — the per-depth restart loop failed to stop Maya between rungs (the stop script's process match missed the relative-path launch; one `ready in` line in the engine log), so this is not the fresh-load-per-depth protocol of the v1.2.28 ladder above. Reused prompt tokens 13, same cache-defeating tag.
 
 Raw: [`ladder-nc-mayal-1m-dynkv.csv`](ladder-nc-mayal-1m-dynkv.csv).
+
+## Maya v1.2.35 — 1M dynamic-KV re-benchmark (21 Dec)
+
+Same weights, same config as the v1.2.30 ladder above (`maya-nemochonk-maya-l-1m-dynkv.json`: `--max-context 1048576 --kv auto --drafting off`, `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`), Maya v1.2.35 (tag `v1.2.35`), engine `maya-nemochonk` recompiled for sm_70 (stamp `00fc8c906e8e94bb`, 2026-12-21 12:35). Layer split GPU0 19L / 23.7 GiB · GPU1 21L / 27.2 GiB `[kv: auto]`, 31,770 / 32,342 MiB at the 20K load. Code-large, gen 256, temp 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345. This time a fresh load per depth (13 `ready in` lines over 12 rungs), **60.2–67.9 s ready each** — v1.2.30 took 140.8 s once.
+
+| depth | prompt tokens | prefill tok/s | decode tok/s | prefill vs v1.2.30 | decode vs v1.2.30 | wall s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 20K | 20,047 | 1,898.7 | 61.2 | −0.4 % | +6.1 % | 13.0 |
+| 60K | 60,047 | 1,839.6 | 60.6 | +1.6 % | +12.8 % | 37.2 |
+| 100K | 100,048 | 1,806.6 | 59.8 | +4.4 % | +18.7 % | 60.5 |
+| 150K | 150,047 | 1,751.8 | 59.1 | +7.5 % | +26.3 % | 88.6 |
+| 250K | 250,047 | 1,662.0 | 57.7 | +13.2 % | +43.9 % | 155.8 |
+| 320K | 320,047 | 1,606.7 | 56.6 | +16.8 % | +50.9 % | 205.7 |
+| 400K | 400,047 | 1,546.2 | 55.8 | +20.7 % | +63.6 % | 265.9 |
+| 480K | 480,047 | 1,489.7 | 54.8 | +24.4 % | +74.5 % | 330.2 |
+| 640K | 640,047 | 1,385.4 | 52.7 | +30.8 % | +93.0 % | 470.9 |
+| 800K | 800,047 | 1,295.5 | 51.0 | +36.4 % | +113.4 % | 627.6 |
+| 1000K | 1,000,047 | 1,198.5 | 48.9 | +42.4 % | +134.0 % | 846.4 |
+| 1047K | 1,047,047 | 1,177.9 | 48.5 | +43.8 % | +137.7 % | 901.2 |
+
+- **The v1.2.31 speedups land exactly where the notes said — long context — and grow with depth:** decode +6 % at 20K → +138 % at 1,047K; prefill flat at 20K (−0.4 %) → +44 % at 1,047K.
+- v1.2.31's own V100 row (480K, TP=2, q8 KV) quoted decode 36.5 → 69.1 (+89.1 %) and prompt 1,495 → 1,786 (+19.5 %); this run is a layer split at 1M, and at 480K here it went 31.4 → 54.8 decode (+74.5 %) and 1,197.3 → 1,489.7 prefill (+24.4 %).
+- 20K and 150K generated 139 and 144 tokens (the 127-token thinking split — the harness cell reads 18.4 / 19.5 prefill on the cached continuation); every number in the table is the engine's first-call line.
+
+Raw: [`ladder-nc-mayal-1m-dynkv-v1235.csv`](ladder-nc-mayal-1m-dynkv-v1235.csv).
 
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
