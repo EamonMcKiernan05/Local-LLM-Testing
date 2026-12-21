@@ -117,6 +117,28 @@ Bisect on the `--kv q8 --drafting auto` (MTP) TP config, v1.2.35: each point a f
 - **Expert spill starts just above 901,120:** 909,312 → 232 experts on CPU RAM (layer split), 917,504 → 239. (At 1,048,576 on the dynkv config: 594.)
 - The 604,160–622,592 rungs picking layer split while 655,360 picks TP + streaming is the planner's own plan choice, not monotone in context.
 
+## Maya v1.2.35 — 512K q8 KV, TP + MTP ladder (21 Dec)
+
+Config `maya-nemochonk-maya-l-512k-q8-mtp.json`: `--max-context 524288 --kv q8 --gpus 0,1 --drafting auto` with `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0` → tensor-parallel (TP=2, split 50/50, host-AR-f16) +MTP, all in VRAM (no KV streaming, no experts off GPU), 32,100 MiB per card at the 350K load, 18–44 s ready per load. Code-large, **gen 512**, temp 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345, **two runs per depth (mean)**; fresh load per depth.
+
+| depth | prompt tok | prefill tok/s | decode tok/s | drafts kept | wall s |
+|---:|---:|---:|---:|---:|---:|
+| 20K | 20,047 | 2,204.0 | 106.8 | 61.9 % | 14.2 |
+| 60K | 60,047 | 2,121.0 | 105.0 | 63.6 % | 33.5 |
+| 100K | 100,048 | 2,056.6 | 95.0 | 58.8 % | 55.2 |
+| 150K | 150,047 | 1,977.3 | 93.1 | 60.8 % | 82.2 |
+| 200K | 200,047 | 1,900.5 | 91.2 | 59.3 % | 111.8 |
+| 250K | 250,047 | 1,841.8 | 104.9 | 69.8 % | 141.8 |
+| 350K | 350,047 | 1,725.1 | 84.6 | 64.2 % | 211.3 |
+| 500K | 500,047 | 1,573.3 | 80.6 | 62.1 % | 327.7 |
+
+- **350K is a single full-length run (512 tokens).** Four other attempts at that depth stopped on EOS after 2–38 tokens (`stop`), so the two-rep harness mean (70.2 decode, 257 gen) is not comparable — 1,725.1 / 84.6 is the 512-token run.
+- vs the 262K TP+MTP probe (2,903.5 / 107.6 at 20K; 2,098.2 / 96.5 at 250K): doubling context to 512K costs 24.1 % prefill at 20K (−0.7 % decode) and 12.2 % prefill at 250K (+8.7 % decode).
+- vs the 1M dynamic-KV drafting-off ladder (same weights, v1.2.35): **+16.1 % prefill / +74.5 % decode at 20K** (2,204.0 / 106.8 vs 1,898.7 / 61.2) and +10.8 % / +81.8 % at 250K (1,841.8 / 104.9 vs 1,662.0 / 57.7) — at half the context.
+- 250K decode spread across the two reps: 89.5 and 120.3 tok/s (drafts kept 61.9 % vs 77.1 %).
+
+Raw: [`ladder-nc-mayal-512k-q8-mtp-v1235.csv`](ladder-nc-mayal-512k-q8-mtp-v1235.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
