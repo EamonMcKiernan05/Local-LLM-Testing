@@ -236,6 +236,32 @@ Same 20K code prompts, top_k 20, seed 12345, TP=2, q8 KV, `--kv-streaming on`; t
 
 Raw: [`temp085-nc-mayal-concurrency-v1236.csv`](temp085-nc-mayal-concurrency-v1236.csv).
 
+### Temp 0.85, ignore_eos — equal 512-token outputs (23 Dec)
+
+`conc_bench.py` gained a `BENCH_IGNORE_EOS=1` switch that adds `"ignore_eos": true` (accepted by nemochonk: the engine advertises `logit_bias=1`, so the server bans the end-token ids with a −100 bias). Every stream then runs to the 512 cap unless the server's parser ends the turn early. Second pass re-ran the affected MTP points on fresh prompt offsets (`--offset0 500000`, label suffix `-o500k`). `combined` = (prompt tokens + generated tokens) ÷ batch wall.
+
+| label | conc | drafting | per-stream gen | mean prefill | mean decode | total prefill | total decode | wall s | combined tok/s |
+|---|---:|---|---|---:|---:|---:|---:|---:|---:|
+| e085-128k-mtp-1s | 1 | auto | 512 | 2,858.8 | 104.6 | 2,858.8 | 101.0 | 12.1 | **1,700.7** |
+| e085-128k-mtp-nostream-par2 | 2 | auto | 290 / 512 | 1,717.7 | 46.8 | 3,257.2 | 68.1 | 24.1 | 1,697.1 |
+| e085-128k-mtp-nostream-par2-o500k | 2 | auto | 512 / 512 | 1,719.5 | 44.5 | 3,263.6 | 79.1 | 25.2 | 1,627.8 |
+| e085-128k-mtp-par2-o500k | 2 | auto | 512 / 512 | 1,551.6 | 44.5 | 3,031.3 | 75.4 | 26.8 | 1,533.0 |
+| e085-128k-mtp-par6 | 6 | auto | 512/444/512/512/512/512 | 503.4 | 14.7 | 2,716.5 | 79.8 | 81.9 | 1,503.7 |
+| e085-128k-mtp-par6-o500k | 6 | auto | 512/512/512/414/393/287 | 510.8 | 15.0 | 2,747.7 | 76.4 | 78.1 | 1,571.1 |
+| e085-128k-mtp-par8 | 8 | auto | 512/444/512/512/512/428/512/512 | 343.4 | 11.1 | 2,464.8 | 81.7 | 113.2 | 1,449.1 |
+| e085-128k-mtp-par8-o500k | 8 | auto | 512/512/512/441/512/512/512/512 | 352.3 | 11.1 | 2,520.6 | 85.1 | 110.8 | 1,481.2 |
+| e085-128k-off-par2 | 2 | off | 512 / 512 | 1,581.5 | 35.5 | 3,091.6 | 66.0 | 28.5 | 1,442.0 |
+| e085-256k-off-1s | 1 | off | 512 | 2,971.0 | 78.4 | 2,971.0 | 76.7 | 13.4 | 1,530.7 |
+| e085-256k-off-par2 | 2 | off | 512 / 512 | 1,771.3 | 35.9 | **3,351.4** | 69.3 | 26.7 | 1,536.5 |
+
+- **Max decode, every stream inside 480–512:** single stream 128K q8 TP+MTP no-stream — 104.6 tok/s decode (whole-request 101.0), 512 tokens. At concurrency: 128K MTP no-stream N=2 — 79.1 total (44.5 per stream), 512+512.
+- **Max prefill:** 256K q8 TP drafting off, N=2 — 3,351.4 total (1,771.3 per stream), 512+512, 26.7 s; next 128K MTP no-stream N=2 at 3,263.6.
+- **Best end-to-end:** single stream 128K q8 TP+MTP no-stream — 1,700.7 tok/s (20,015 prompt + 512 gen in 12.1 s); then 128K MTP no-stream N=2 at 1,627.8 (2×512, 25.2 s).
+- At 6 and 8 streams the MTP-streaming runs still saw one stream end at 287–444 tokens (`stop` / `tool_calls` — the server's parser ends the turn on a template marker once the natural EOS is banned) in both prompt offsets, so those runs are outside the 480–512 band; their totals (N=8: 81.7–85.1; N=6: 76.4–79.8) are reference only.
+- The ignore_eos cap costs the 8-stream decode figure: 81.7–85.1 total vs 87.8 when streams ended on EOS at ~323 tokens average.
+
+Raw: [`ignore-eos-nc-mayal-concurrency-v1236.csv`](ignore-eos-nc-mayal-concurrency-v1236.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
