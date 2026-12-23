@@ -214,6 +214,28 @@ Hill-climbed with the inference-optimisation method: context per stream (128K vs
 
 Raw: [`hillclimb-nc-mayal-concurrency-v1236.csv`](hillclimb-nc-mayal-concurrency-v1236.csv).
 
+### Temp 0.85 re-run — 256K per stream, drafting on vs off (23 Dec)
+
+Same 20K code prompts, top_k 20, seed 12345, TP=2, q8 KV, `--kv-streaming on`; temp 0.85. Repeats at 4 and 6.
+
+| conc | drafting | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s | wall s | runs |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 2 | off | 1,771.8 | 35.8 | 3,353.0 | 64.6 | 21.3 | 1 |
+| 2 | on | 1,432.3 | 41.0 | 2,854.5 | 66.9 | 23.9 | 1 |
+| 4 | off | 738.0 | 17.5 | 2,729.7 | 62.8 | 49.7 | 2 |
+| 4 | on | 703.0 | 21.2 | 2,580.8 | 78.1 | 48.4 | 2 |
+| 6 | off | 483.6 | 11.6 | 2,631.2 | 68.9 | 74.0 | 2 |
+| 6 | on | 415.9 | 14.1 | 2,268.9 | 82.3 | 78.0 | 2 |
+| 8 | off | 353.1 | 8.6 | 2,560.8 | 70.5 | 99.9 | 1 |
+| 8 | on | — | — | — | — | — | refuses to load (TP: "mandatory weights do not fit on GPU 1") |
+
+- **Fastest per concurrency (by batch wall):** drafting **off** at 2 (on is 12 % slower), **on** at 4 (48.4 vs 49.7 s, +24 % decode), **off** at 6 (74.0 vs 78.0 s), **off** at 8 (drafting on cannot load).
+- Drafting on lifts total decode at every level (+4 % at 2, +24 % at 4, +19 % at 6) and costs prefill (−15 %, −6 %, −14 %); at 2 and 6 the prefill loss makes the batch wall slower.
+- Reference — 128K drafting-on at 0.85 (not the target of this run): 2: 3,257.1/75.0 (20.4 s); 4: 2,782.7/75.4 (46.6 s); 6: 2,707.4/85.5 (68.1 s); 8: 2,443.5/87.8 (95.0 s). Same as temp 1.0 within ±4 %.
+- Greedy check (temp 0, same 1,533-token code prompt, 256 tokens): drafting auto and drafting off produced byte-identical output (`428e6cb1e29f5bd9`, 524 chars); drafting was +39 % decode single-stream (115.2 vs 82.7 tok/s).
+
+Raw: [`temp085-nc-mayal-concurrency-v1236.csv`](temp085-nc-mayal-concurrency-v1236.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
