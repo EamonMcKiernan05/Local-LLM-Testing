@@ -1,0 +1,5 @@
+concurrent_sessions,context_per_stream_tokens,engine_plan,drafting,streaming,runs,single_stream_prefill_tps,single_stream_decode_tps,total_prefill_tps,total_decode_tps,total_gen_tokens,batch_wall_s
+2,131072,"128K q8, TP=2 + MTP, kv-streaming off",on (MTP),off,2,1719.5,44.6,3260.6,76.5,605,20.2
+4,131072,"128K q8, TP=2 + MTP, kv-streaming on (32768)",on (MTP),on (32768),3,760.6,22.3,2769.9,82.4,1311,44.9
+6,131072,"128K q8, TP=2 + MTP, kv-streaming on (32768)",on (MTP),on (32768),2,489.9,15.1,2647.3,87.3,1895,67.1
+8,131072,"128K q8, TP=2 + MTP, kv-streaming on (32768)",on (MTP),on (32768),2,344.6,10.9,2474.6,87.8,2579,94.1

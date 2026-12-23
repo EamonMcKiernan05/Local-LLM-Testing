@@ -195,6 +195,25 @@ Raw: [`ladder-nc-mayal-256k-concurrency-v1236.csv`](ladder-nc-mayal-256k-concurr
 - Drafts kept per stream ~58–68 %; all streams stopped on EOS (`stop`, 238–356 tokens); `cache_n` 0.
 - For comparison, `--kv auto` at this 128K (it is F16 until 512K, so 2× the KV) only keeps TP at 2 streams; at 4/6/8 the planner fell back to layer split + MTP with 312 / 1,054 / 1,976 experts on CPU RAM: total prefill 1,236.4 / 1,218.3 / 1,214.2 and total decode 56.1 / 53.9 / 53.8 tok/s (per stream 348.0/13.7, 230.0/9.0, 171.7/6.0; 2 streams 1,587.7/41.8 → 3,007.7/74.9).
 
+### Fastest concurrency recipe — hill-climb result (23 Dec)
+
+Hill-climbed with the inference-optimisation method: context per stream (128K vs 256K), KV streaming, drafting on/off, `--prefill-chunk`, `--spec-min-p`, `--kv-resident`, drafting mode (`auto` vs `mtp`), one change at a time, 20K depth, temp 1.0, top_k 20, seed 12345, TP forced (`MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`); repeats used for noise (repeat spread: prefill ±1–4 %, decode ±5–8 %). **Winner: 128K per stream, q8 KV, TP=2 + MTP on, with `--kv-streaming on` at 4+ streams (off at 2).**
+
+| concurrent sessions | engine plan | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s | wall s | runs |
+|---:|---|---:|---:|---:|---:|---:|---:|
+| 2 | 128K q8, TP=2 + MTP, streaming off | 1,719.5 | 44.6 | **3,260.6** | **76.5** | 20.2 | 2 |
+| 4 | 128K q8, TP=2 + MTP, streaming on (32768) | 760.6 | 22.3 | **2,769.9** | **82.4** | 44.9 | 3 |
+| 6 | 128K q8, TP=2 + MTP, streaming on (32768) | 489.9 | 15.1 | **2,647.3** | **87.3** | 67.1 | 2 |
+| 8 | 128K q8, TP=2 + MTP, streaming on (32768) | 344.6 | 10.9 | **2,474.6** | **87.8** | 94.1 | 2 |
+
+- **256K per stream rejected:** same recipe at 262,144 ctx gives 2,716.5/65.3 (2), 2,398.8/76.4 (4), 2,235.2/83.9 (6) — slower at 4 and 6, and at N=8 it refuses to load (`the model's mandatory weights do not fit on GPU 1 (layer 39)`).
+- **KV streaming is what keeps TP:** with streaming off, 128K loads TP+MTP at 2 streams (best point) and 4 streams (2,313.8/83.3, slower than with streaming), auto-enables at 6 (2,634.1/84.7), and at 8 falls to layer split (383 experts RAM) where it then OOMs on the KV allocation (`cudaMalloc(&kv.idx_k)` → HTTP 400 on 2 of 8 streams) — not viable.
+- **Drafting on is faster overall.** With drafting off at 128K streaming: total prefill / decode 3,271.2/60.5 (2), 2,915.3/67.9 (4), 2,899.0/70.0 (6), 2,872.8/71.1 (8), wall 22.2 / 46.0 / 68.8 / 91.7 s. Drafting buys +20–30 % decode for −5–15 % prefill; on wins the batch wall time at 2, 4 and 6, a wash at 8.
+- **Knobs at N=4, no winner** (baseline 2,750/84.5): `--prefill-chunk 8192` 2,971.3/77.3 then 2,839.4/77.3 (decode −8 %, no wall gain); `--prefill-chunk 2048` 2,513.0/85.0; `--spec-min-p 0.3` 2,734.4/81.5; `--spec-min-p 0.7` 2,727.1/82.3; `--kv-resident 65536` 2,723.9/84.8; `--kv-resident 16384` 2,214.5/78.2; `--drafting mtp` 2,820.3/83.3.
+- **Drafting off at 2 with streaming off** (3,439.8 prefill / 64.5 decode, wall 20.9 s) is beaten by drafting on (3,260.6 / 76.5, 20.2 s).
+
+Raw: [`hillclimb-nc-mayal-concurrency-v1236.csv`](hillclimb-nc-mayal-concurrency-v1236.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
