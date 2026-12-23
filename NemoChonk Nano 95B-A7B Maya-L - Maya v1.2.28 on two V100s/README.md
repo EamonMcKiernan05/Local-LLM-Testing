@@ -262,6 +262,36 @@ Raw: [`temp085-nc-mayal-concurrency-v1236.csv`](temp085-nc-mayal-concurrency-v12
 
 Raw: [`ignore-eos-nc-mayal-concurrency-v1236.csv`](ignore-eos-nc-mayal-concurrency-v1236.csv).
 
+### Temp 0.85, 256-token cap, natural EOS — distinct vs same prompt (23 Dec)
+
+`--gen 256` with natural EOS (no ignore_eos): every stream still ended on EOS at 184–238 tokens, so the cap never bound. Second set sends the SAME 20K prompt (`code_common`, offset 0) on every stream (`conc_bench.py --same-prompt`); the server answered all of them from a full prefill (`cache_n` = 0 on every stream, `prompt_n` = 20,015) — no cross-stream prefix sharing.
+
+| label | prompts | conc | per-stream gen | mean prefill | mean decode | total prefill | total decode | wall s | combined tok/s |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| sp256-128k-mtp-1s | same | 1 | 190 | 2,866.3 | 95.3 | 2,866.3 | 88.4 | 9.1 | **2,213.0** |
+| sp256-128k-mtp-nostream-par2 | same | 2 | 190×2 | 1,719.4 | 38.2 | 3,257.2 | 66.4 | 18.0 | **2,243.8** |
+| sp256-128k-mtp-par2 | same | 2 | 190×2 | 1,457.3 | 38.0 | 2,897.8 | 54.3 | 20.8 | 1,940.9 |
+| sp256-128k-off-par2 | same | 2 | 215×2 | 1,677.7 | 33.0 | 3,264.5 | 55.8 | 20.0 | 2,026.0 |
+| sp256-256k-off-par2 | same | 2 | 228×2 | 1,773.3 | 33.3 | **3,351.6** | 61.2 | 19.4 | 2,086.9 |
+| sp256-256k-off-1s | same | 1 | 228 | 2,977.9 | 83.0 | 2,977.9 | 78.7 | 9.6 | 2,104.3 |
+| sp256-128k-mtp-par6 | same | 6 | 199×6 | 501.0 | 12.6 | 2,701.5 | 80.1 | 59.4 | 2,043.2 |
+| sp256-128k-mtp-par8 | same | 8 | 197×8 | 348.4 | 9.6 | 2,495.7 | **86.6** | 82.4 | 1,963.3 |
+| g256-128k-mtp-1s | distinct | 1 | 190 | 2,866.2 | 95.2 | 2,866.2 | 87.9 | 9.1 | 2,210.6 |
+| g256-128k-mtp-nostream-par2 | distinct | 2 | 190 / 228 | 1,715.5 | 40.0 | 3,253.8 | 68.4 | 18.4 | 2,195.9 |
+| g256-128k-mtp-par2 | distinct | 2 | 190 / 228 | 1,509.1 | 40.5 | 3,014.5 | 57.1 | 20.6 | 1,963.5 |
+| g256-128k-off-par2 | distinct | 2 | 215 / 220 | 1,682.1 | 33.2 | 3,275.1 | 56.1 | 20.0 | 2,025.3 |
+| g256-256k-off-par2 | distinct | 2 | 228 / 196 | 1,770.8 | 34.1 | 3,351.6 | 60.1 | 19.0 | 2,129.2 |
+| g256-256k-off-1s | distinct | 1 | 228 | 2,975.7 | 83.1 | 2,975.7 | 78.4 | 9.6 | 2,099.9 |
+| g256-128k-mtp-par6 | distinct | 6 | 199–238 (mean 211) | 490.4 | 13.3 | 2,651.8 | 78.7 | 61.4 | 1,977.1 |
+| g256-128k-mtp-par8 | distinct | 8 | 197–238 (mean 216) | 343.2 | 9.8 | 2,463.6 | 83.0 | 85.8 | 1,887.0 |
+
+- Same prompt vs distinct prompts: same picture, within noise. Every stream in the same-prompt runs produced the identical token count (same prompt + same seed → same text) and `cache_n` = 0, so there is no prefix-cache subsidy.
+- **Max decode:** single-stream 128K q8 TP+MTP no-stream — 95.3 tok/s (whole-request 88.4); at concurrency 128K MTP streaming N=8 — 86.6 total (9.6 per stream).
+- **Max prefill:** 256K q8 TP drafting off N=2 — 3,351.6 total (1,773.3 per stream).
+- **Best end-to-end:** same-prompt N=2 128K MTP no-stream 2,243.8 tok/s (18.0 s, 2×190 gen); single-stream 128K MTP no-stream 2,213.0 (9.1 s); distinct-prompt best was 2,210.6 (same single-stream config).
+
+Raw: [`cap256-nc-mayal-concurrency-v1236.csv`](cap256-nc-mayal-concurrency-v1236.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
