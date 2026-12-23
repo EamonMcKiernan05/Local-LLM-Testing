@@ -139,6 +139,30 @@ Config `maya-nemochonk-maya-l-512k-q8-mtp.json`: `--max-context 524288 --kv q8 -
 
 Raw: [`ladder-nc-mayal-512k-q8-mtp-v1235.csv`](ladder-nc-mayal-512k-q8-mtp-v1235.csv).
 
+## Maya v1.2.36 — concurrency `--parallel 2–8` at 262,144 ctx per stream (23 Dec)
+
+Maya updated to v1.2.36 (`maya-nemochonk` rebuilt, stamp 2026-12-23 13:50, src `9aad1750`), which adds concurrent speculative drafting for `--parallel 2..8`. Same weights (Maya-L MXFP4), `--kv q8`, 262,144 context per stream, `MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`. One run per concurrency level per depth, code-large, **gen 512**, temp 1.0, top_k 20, top_p 0.95, min_p 0.05, seed 12345; N requests sent at the same instant, each with a different code slice of 20,000 / 249,036 tokens (95 % of 262,144) — different book per stream, offsets shifted between depths, so no shared prefix (`cache_n` 0 on the clean runs).
+
+| concurrent sessions | depth | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s | engine plan |
+|---:|---|---:|---:|---:|---:|---|
+| 2 | 20K | 1,271.7 | 42.2 | 2,403.0 | 73.3 | TP=2 + MTP, all VRAM (28,980 MiB/card) |
+| 2 | 249K | 934.3 | 39.0 | 1,857.8 | 56.9 | same |
+| 4 | 20K | 605.9 | 13.2 | 2,156.2 | 52.1 | layer split 19L/21L, drafting off, all VRAM |
+| 4 | 249K | 453.6 | 12.4 | 1,805.4 | 38.6 | same |
+| 6 | 20K | 237.3 | 7.9 | 1,256.8 | 50.5 | layer split 18L/22L, drafting off, 799 experts CPU RAM |
+| 6 | 249K | 191.6 | 8.2 | 1,142.1 | 35.3 | same |
+| 8 | 20K | 176.7 | 5.8 | 1,249.0 | 51.6 | layer split 18L/22L, drafting off, 1,236 experts CPU RAM |
+| 8 | 249K | 145.3 | 5.6 | 1,152.1 | 35.7 | same |
+
+- **How the columns are derived.** Single-stream = mean of the N streams' server-reported rates (`prompt_per_second`, `predicted_per_second`). Total prefill = all prompt tokens ÷ (first request sent → last prompt finished reading). Total decode = all generated tokens ÷ (last prompt finished reading → last stream finished). Per-stream detail and token counts are in the CSV.
+- **What fit.** At N=2 the single-stream recipe loads: TP=2, +MTP, 28,980 MiB per card. At N=4 MTP no longer fits in TP — the planner falls back to a layer split with 362 experts in CPU RAM; with `--drafting off` N=4 stays all-VRAM in layer split. N=6 spills 799 experts to CPU RAM and N=8 1,236 (31.8 / 32.4 GiB VRAM). So drafting is ON only at N=2; N=4, 6, 8 are drafting OFF.
+- **Drafting at N=2:** drafts kept 141/226 and 161/271 at 20K (60.8 %); 249/422 and 208/345 at 249K (59.6 %).
+- **Against the single-stream reference** (262K q8, TP+MTP: 2,903.5 / 107.6 at 20K; 2,098.2 / 96.5 at 250K): 2 concurrent streams give 82.8 % of single-stream prefill and 68.1 % of single-stream decode in total; 4 streams give 74.2 % prefill / 48.4 % decode; 8 streams 43.0 % / 48.0 %. Concurrency on this box does not add throughput.
+- **Early stops:** EOS ended many streams early (gen 271–402 at 20K; 67–512 at 249K; one stream at N=8 249K generated 7 tokens in the first attempt), so per-stream decode rates rest on unequal token counts.
+- **N=8 / 249K was re-run clean:** the first attempt had 2 of 8 streams share a 20,000-token prefix with the earlier 20K run (cache 20,014 tokens, `total_prefill` 1,171.3 inflated); the clean run (fresh load, offsets 300,000+) is the row above (`cache_n` 0, total prefill 1,152.1).
+
+Raw: [`ladder-nc-mayal-256k-concurrency-v1236.csv`](ladder-nc-mayal-256k-concurrency-v1236.csv).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
