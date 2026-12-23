@@ -145,6 +145,7 @@ Maya updated to v1.2.36 (`maya-nemochonk` rebuilt, stamp 2026-12-23 13:50, src `
 
 | concurrent sessions | depth | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s | engine plan |
 |---:|---|---:|---:|---:|---:|---|
+| 1 | 20K | 2,969.8 | 83.1 | 2,969.8 | 78.4 | TP=2, drafting off (baseline, added 23 Dec) |
 | 2 | 20K | 1,271.7 | 42.2 | 2,403.0 | 73.3 | TP=2 + MTP, all VRAM (28,980 MiB/card) |
 | 2 | 249K | 934.3 | 39.0 | 1,857.8 | 56.9 | same |
 | 4 | 20K | 605.9 | 13.2 | 2,156.2 | 52.1 | layer split 19L/21L, drafting off, all VRAM |
@@ -154,6 +155,7 @@ Maya updated to v1.2.36 (`maya-nemochonk` rebuilt, stamp 2026-12-23 13:50, src `
 | 8 | 20K | 176.7 | 5.8 | 1,249.0 | 51.6 | layer split 18L/22L, drafting off, 1,236 experts CPU RAM |
 | 8 | 249K | 145.3 | 5.6 | 1,152.1 | 35.7 | same |
 
+- **Single stream, TP=2, drafting off (20K):** 2,969.8 prefill / 83.1 decode tok/s from the server's clock (226 tokens, stopped on EOS; wall-based total 78.4 over 2.88 s of decode). Vs the TP+MTP single stream (2,903.5 / 107.6): the drafter buys +29 % decode and costs ~2 % prefill. TP at 4+ slots does not fit at 262,144 per stream (the planner only takes TP when it fits), so `--parallel 4/6/8` can only be a layer split.
 - **How the columns are derived.** Single-stream = mean of the N streams' server-reported rates (`prompt_per_second`, `predicted_per_second`). Total prefill = all prompt tokens ÷ (first request sent → last prompt finished reading). Total decode = all generated tokens ÷ (last prompt finished reading → last stream finished). Per-stream detail and token counts are in the CSV.
 - **What fit.** At N=2 the single-stream recipe loads: TP=2, +MTP, 28,980 MiB per card. At N=4 MTP no longer fits in TP — the planner falls back to a layer split with 362 experts in CPU RAM; with `--drafting off` N=4 stays all-VRAM in layer split. N=6 spills 799 experts to CPU RAM and N=8 1,236 (31.8 / 32.4 GiB VRAM). So drafting is ON only at N=2; N=4, 6, 8 are drafting OFF.
 - **Drafting at N=2:** drafts kept 141/226 and 161/271 at 20K (60.8 %); 249/422 and 208/345 at 249K (59.6 %).
