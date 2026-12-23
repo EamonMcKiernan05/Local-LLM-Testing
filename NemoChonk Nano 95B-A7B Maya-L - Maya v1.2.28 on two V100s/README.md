@@ -165,6 +165,21 @@ Maya updated to v1.2.36 (`maya-nemochonk` rebuilt, stamp 2026-12-23 13:50, src `
 
 Raw: [`ladder-nc-mayal-256k-concurrency-v1236.csv`](ladder-nc-mayal-256k-concurrency-v1236.csv).
 
+### Tensor-parallel only, drafting off — 20K (23 Dec, re-run)
+
+`--drafting off`, TP=2 at every level (`MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`). At N=2 TP fits plainly; at N=4, 6, 8 the KV no longer fits in VRAM beside the weights, so `--kv-streaming on` keeps TP: `[kv: q8/stream 32768, idx=vram]`, no layer split, no experts in RAM (18–46 s ready). One run per level, 20K depth only, same prompts/method as above; fresh load per level.
+
+| concurrent sessions | depth | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s |
+|---:|---|---:|---:|---:|---:|
+| 2 | 20K | 1,771.2 | 35.3 | 3,351.1 | 62.6 |
+| 4 | 20K | 735.9 | 18.3 | 2,721.2 | 62.5 |
+| 6 | 20K | 470.0 | 12.0 | 2,564.2 | 68.5 |
+| 8 | 20K | 355.7 | 8.9 | 2,577.9 | 70.1 |
+
+- Total prefill falls with concurrency (3,351 → 2,578 tok/s); total decode is flat 62.5–70.1 tok/s across all four levels. Against the single-stream TP no-drafter point (2,969.8 / 83.1): 2 streams are +12.8 % prefill, −24.7 % decode.
+- Against TP+MTP at 2 streams (2,403.0 / 73.3): no-drafter TP gives +39.5 % total prefill and −14.6 % total decode.
+- Every stream stopped on EOS (`stop`), 226–369 generated tokens; `cache_n` 0, no drafts.
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).

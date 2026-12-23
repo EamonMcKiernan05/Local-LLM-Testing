@@ -1,5 +1,9 @@
 concurrent_sessions,depth_k,prompt_tokens_per_stream,single_stream_prefill_tps,single_stream_decode_tps,total_prefill_tps,total_decode_tps,total_gen_tokens,batch_wall_s,prefill_tps_streams,decode_tps_streams,gen_tokens_streams,engine_plan,drafting,experts_in_cpu_ram
 1,20,20015,2969.8,83.1,2969.8,78.4,226,9.6,2969.8,83.1,226,tensor-parallel TP=2,off,0
+2,20,20015,1771.2,35.3,3351.1,62.6,511,20.1,1675.6;1866.9,39.4;31.2,226;285,tensor-parallel TP=2,off,0
+4,20,20015,735.9,18.3,2721.2,62.5,1217,48.9,711.4;806.4;745.6;680.3,17.6;13.0;19.0;23.7,226;285;337;369,tensor-parallel TP=2 + kv-stream 32768,off,0
+6,20,20015,470.0,12.0,2564.2,68.5,1831,73.6,452.3;439.5;465.8;427.4;480.3;554.9,11.3;12.7;12.5;15.7;11.6;8.4,226;285;337;369;322;292,tensor-parallel TP=2 + kv-stream 32768,off,0
+8,20,20015,355.7,8.9,2577.9,70.1,2482,97.5,368.1;351.4;322.2;435.6;329.1;343.7;336.2;359.6,7.3;8.4;10.7;7.3;10.0;8.8;9.4;9.0,226;285;337;369;322;292;307;344,tensor-parallel TP=2 + kv-stream 32768,off,0
 2,20,20015,1271.7,42.2,2403.0,73.3,619,25.1,1341.9;1201.5,30.8;53.6,286;333,tensor-parallel TP=2 + MTP,on,0
 2,249,249052,934.3,39.0,1857.8,56.9,928,284.4,928.9;939.8,48.6;29.5,512;416,tensor-parallel TP=2 + MTP,on,0
 4,20,20015,605.9,13.2,2156.2,52.1,1314,62.3,597.3;539.3;720.3;566.9,12.2;16.2;9.8;14.7,271;366;319;358,layer split 19L/21L,off,0
