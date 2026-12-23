@@ -180,6 +180,21 @@ Raw: [`ladder-nc-mayal-256k-concurrency-v1236.csv`](ladder-nc-mayal-256k-concurr
 - Against TP+MTP at 2 streams (2,403.0 / 73.3): no-drafter TP gives +39.5 % total prefill and −14.6 % total decode.
 - Every stream stopped on EOS (`stop`), 226–369 generated tokens; `cache_n` 0, no drafts.
 
+### TP + MTP + q8 KV with elastic KV streaming — 128K per stream, 20K depth (23 Dec)
+
+`--max-context 131072 --kv q8 --kv-streaming on --drafting auto --parallel 2/4/6/8` (`MAYA_NC_TP=1 MAYA_NC_AR_P2P=0`): KV pinned to q8 and streamed from a 32,768-token resident window (`[kv: q8/stream 32768, idx=vram]`) so TP=2 + MTP stays loaded at every level — no layer split, no experts in RAM (19–49 s ready). 20K depth, one run per level.
+
+| concurrent sessions | depth | single-stream prefill tok/s | single-stream decode tok/s | total prefill tok/s | total decode tok/s |
+|---:|---|---:|---:|---:|---:|
+| 2 | 20K | 1,429.2 | 44.0 | 2,757.0 | 65.9 |
+| 4 | 20K | 757.5 | 22.3 | 2,746.0 | 84.5 |
+| 6 | 20K | 488.4 | 15.0 | 2,638.7 | 87.7 |
+| 8 | 20K | 344.8 | 10.9 | 2,479.1 | 86.7 |
+
+- Best total decode of any config tested: 87.7 tok/s at 6 streams (84.5 at 4, 86.7 at 8) vs 73.3 for the 262K q8 TP + MTP 2-stream run and 62.5–70.1 for the TP-only no-drafter ladder. Total prefill holds 2,479–2,757 tok/s.
+- Drafts kept per stream ~58–68 %; all streams stopped on EOS (`stop`, 238–356 tokens); `cache_n` 0.
+- For comparison, `--kv auto` at this 128K (it is F16 until 512K, so 2× the KV) only keeps TP at 2 streams; at 4/6/8 the planner fell back to layer split + MTP with 312 / 1,054 / 1,976 experts on CPU RAM: total prefill 1,236.4 / 1,218.3 / 1,214.2 and total decode 56.1 / 53.9 / 53.8 tok/s (per stream 348.0/13.7, 230.0/9.0, 171.7/6.0; 2 streams 1,587.7/41.8 → 3,007.7/74.9).
+
 ## 256K context with drafting on — 262,144 ctx, q8 KV, TP host-AR, `--drafting auto` (MTP)
 
 Same bench, same method, fresh load per depth: `--max-context 262144 --drafting auto` (the built-in MTP block, which fits at this context).
