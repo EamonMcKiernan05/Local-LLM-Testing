@@ -169,7 +169,7 @@ Reopen the encoded movie, verify 1920 × 1080, 24 fps, 1,440 video frames and a 
 You have a shared remote Blender render box for this job — a rented Vast.ai GPU instance reached over Tailscale. Use it for every render: test renders, previews and the final video.
 
 SSH (passwordless, your key is already installed):
-  ssh root@100.96.11.98
+  ssh root@100.89.94.11
 
 It is shared with other agents. Work only in your own directory on the box — create /root/work/<your-session-name>/ first. Never delete other agents' files, never reboot the instance, and never stop or delete the Vast instance.
 
@@ -187,8 +187,8 @@ Blender 5.2.6 headless is installed as:
   sc.render.engine = 'CYCLES'
   sc.cycles.device = 'GPU'
 
-The GPU is one RTX PRO 6000 96 GB, shared by all agents. Check free VRAM before a big render:
-  ssh root@100.96.11.98 'nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader'
+The GPU is one RTX 5090, shared by all agents. Check free VRAM before a big render:
+  ssh root@100.89.94.11 'nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader'
 
 Test renders and previews:
 - Render them into /root/work/<your dir>/previews/ and KEEP THEM ON THE VM.
@@ -199,4 +199,4 @@ Final video:
 - Render the final video to /root/work/<your dir>/final/<name>.mp4 on the VM. Use Blender's FFMPEG output or PNG frames + /usr/bin/ffmpeg (ffmpeg is installed).
 - Disk is 100 GB shared with the other agents — delete frame sequences you no longer need after the mp4 is written.
 - Copy ONLY the finished video back to your workspace on this Windows PC. Run this from your current working directory:
-  scp root@100.96.11.98:/root/work/<your dir>/final/<name>.mp4 .
+  scp root@100.89.94.11:/root/work/<your dir>/final/<name>.mp4 .
