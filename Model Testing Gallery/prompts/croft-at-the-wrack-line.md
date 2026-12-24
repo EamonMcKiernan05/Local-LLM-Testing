@@ -1,4 +1,4 @@
-# 001 — The Croft at the Wrack Line
+# The Croft at the Wrack Line
 
 Build a Manx-inspired croft perched on a wedge of folded slate. A single green comber sends seawater through a notch and almost reaches a pair of boots left on the steps.
 
