@@ -1,7 +1,7 @@
 # Model Testing Gallery
 
 The builds behind [eamonmckiernan.im/gallery.html](https://eamonmckiernan.im/gallery.html) —
-528 self-contained browser demos written by AI models, published unedited, defects and all.
+542 self-contained browser demos written by AI models, published unedited, defects and all.
 
 This repo mirrors the website: every published build is here. A withdrawn build keeps its file
 here but no longer has a card on the page.
@@ -39,6 +39,7 @@ Organised by model. Prompts live in [`prompts/`](prompts) and are quoted verbati
 | Astra 6.3 — MiniMax Code | `Astra 6.3/` — 4 builds | `prompts/` |
 | Mistral 5 Flash — DeepSeek Harness | `Mistral 5 Flash/` — 4 builds | `prompts/` |
 | Mistral 5 Nano — DeepSeek Harness | `Mistral 5 Nano/` — 29 builds | `prompts/` |
+| Hy4.1 flash — DeepSeek Harness | `Hy4.1 flash (sanitised)/` — 18 builds | `prompts/` |
 
 `serving.json` holds the per-build provenance the page shows — provider, harness, model, and the
 serving config where one was recorded. Builds with no recorded provider are not shipped.
