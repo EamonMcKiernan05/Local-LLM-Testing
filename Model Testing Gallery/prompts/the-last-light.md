@@ -1,6 +1,7 @@
- Create one complete, self-contained HTML file for THE LAST LIGHT, a photorealistic real-time 3D scene in three.js: a weathered lighthouse on a rugged rocky island surrounded by an animated ocean. Waves roll in and break against the rocks, the lighthouse beam sweeps across the water, and a warm sunset gradually gives way to a star-filled night. The camera slowly orbits the island, with optional drag-to-orbit and scroll-to-zoom interaction.
+Create one complete, self-contained HTML file for THE LAST LIGHT, a photorealistic real-time 3D scene in three.js: a weathered lighthouse on a rugged rocky island surrounded by an animated ocean. Waves roll in and break against the rocks, the lighthouse beam sweeps across the water, and a warm sunset gradually gives way to a star-filled night. The camera slowly orbits the island, with optional drag-to-orbit and scroll-to-zoom interaction.
 
 THE FRAMING AND WORLD:
+
 - One irregular, natural rocky island surrounded by open ocean stretching to the horizon. This is a real coastal landscape, not a floating island or miniature mounted on a disc.
 - The island occupies roughly 60–70 percent of the frame width in the default view, leaving enough visible ocean to appreciate the waves, reflections, and sweeping light.
 - Use a cinematic perspective camera with a slightly elevated viewpoint. Keep the lighthouse silhouette readable against the sky and the shoreline clearly visible.
@@ -10,6 +11,7 @@ THE FRAMING AND WORLD:
 - The ocean meets a soft atmospheric horizon. No visible water-plane edges, empty background gaps, or obvious boundary between sky and sea.
 
 THE LOOK: PHOTOREALISTIC AND ATMOSPHERIC.
+
 - Physically based materials for rough stone, weathered painted masonry, timber, corroded metal, glass, grass, and water.
 - Use procedural texture variation, surface roughness, and subtle normal detail so materials remain convincing at different viewing distances.
 - Rocks near the waterline are darker, wetter, and more reflective than the dry upper cliffs.
@@ -18,6 +20,7 @@ THE LOOK: PHOTOREALISTIC AND ATMOSPHERIC.
 - No low-poly appearance, flat shading, plastic surfaces, excessive bloom, pixelation, or dithering.
 
 THE LIGHTHOUSE AND ITS SURROUNDINGS:
+
 - One dominant lighthouse is the architectural hero: a tall, slightly tapered masonry tower with weathered off-white paint, a darker stone foundation, and subtle salt stains.
 - Include a proper entrance, narrow inset windows, visible window frames, a maintenance balcony, metal railings, structural brackets, and a glazed lantern room beneath a metal roof.
 - The lantern room contains a recognizable lamp and lens assembly. Its glass must remain transparent enough to reveal the mechanism.
@@ -28,6 +31,7 @@ THE LIGHTHOUSE AND ITS SURROUNDINGS:
 - Everything belongs to the same exposed, weather-beaten island.
 
 THE OCEAN AND BREAKING WAVES:
+
 - The ocean must have actual animated surface displacement, not just scrolling texture.
 - Combine broad rolling swells with smaller overlapping waves and fine surface ripples. Avoid obvious repeated patterns.
 - Surface normals and reflections must respond to the displaced water.
@@ -41,6 +45,7 @@ THE OCEAN AND BREAKING WAVES:
 - Sunlight produces a broken shimmering reflection across the moving sea, evolving naturally as the sun sets.
 
 THE LIGHTHOUSE BEAM:
+
 - The lamp rotates smoothly inside the lantern room, completing one revolution roughly every 10–14 seconds.
 - The visible beam, lamp orientation, illumination on nearby surfaces, and moving reflection on the water must remain synchronized.
 - Show a softly scattered shaft of light through sea haze, with gradual falloff and soft edges. It must not look like an opaque solid cone.
@@ -50,6 +55,7 @@ THE LIGHTHOUSE BEAM:
 - Avoid sudden brightness changes, flickering, and hard-edged transparent geometry.
 
 THE SKY AND SUNSET-TO-NIGHT TRANSITION:
+
 - Start in warm late sunset, with an amber horizon, soft pink tones, and cooler blue overhead.
 - Over approximately 90 seconds, transition smoothly through sunset, blue twilight, and deep night.
 - Sun position, sky colour, ambient light, exposure, water reflections, and shadow direction evolve together.
@@ -60,6 +66,7 @@ THE SKY AND SUNSET-TO-NIGHT TRANSITION:
 - Once night is established, the scene continues indefinitely with moving waves, clouds, and the rotating beam. Do not abruptly reset to sunset.
 
 THE ISLAND AND ITS LIFE:
+
 - Coastal grasses bend gently in the prevailing wind.
 - A few seabirds glide around the island during sunset, banking naturally and facing their direction of travel.
 - Birds follow varied, smooth routes without clipping through the tower or repeatedly crossing the camera.
@@ -67,6 +74,7 @@ THE ISLAND AND ITS LIFE:
 - All motion uses elapsed time and remains consistent across different frame rates. No abrupt resets or synchronized mechanical movement.
 
 CAMERA AND INTERACTION:
+
 - Start with a slow, elegant cinematic orbit around the island.
 - Dragging allows smooth manual orbiting; scrolling controls zoom with sensible minimum and maximum distances.
 - Pause automatic orbiting during manual interaction and resume gently after a short period of inactivity when cinematic mode is enabled.
@@ -76,6 +84,7 @@ CAMERA AND INTERACTION:
 - Camera movement should feel calm and deliberate, with no sudden jumps or aggressive acceleration.
 
 SOUND:
+
 - Add a quiet original ambient music track suited to an isolated lighthouse at dusk, using restrained sustained tones and occasional gentle notes.
 - Include continuous ocean wash, soft coastal wind, and individual wave impacts synchronized with visible shoreline splashes.
 - All music, ambience, and sound effects must be synthesized in code. No external audio files.
@@ -84,6 +93,7 @@ SOUND:
 - Log audio initialization and representative sound events to the console to confirm they fire. Do not flood the console every frame.
 
 UI:
+
 - Title in the lower-left: a large, elegant serif title, `THE LAST LIGHT`, with a small atmospheric subtitle.
 - Below it, show: “Drag to orbit · Scroll to zoom”.
 - Place CINEMATIC, RESET VIEW, and SOUND controls in the lower-right.
@@ -92,6 +102,7 @@ UI:
 - Only the actual buttons should capture pointer events; decorative overlays must not block camera input.
 
 IMPLEMENTATION AND PERFORMANCE:
+
 - Fill the browser window and resize cleanly without stretching, clipping, or losing the composition.
 - Target smooth 30–60 fps on a typical desktop, using sensible geometry budgets, instancing, and efficient shaders.
 - Prioritize the lighthouse silhouette, convincing water, coherent lighting, and smooth motion.
@@ -100,9 +111,12 @@ IMPLEMENTATION AND PERFORMANCE:
 - Start with zero console errors, missing resources, or unhandled exceptions.
 
 TESTING PROTOCOL:
+
 - Test the actual rendered output in a local headed Chromium using browser MCP or Playwright tools. Do not rely solely on code inspection or unit tests.
 - Inspect the scene at sunset, twilight, and full night, including the beam, water reflections, breaking waves, and visibility of the island.
 - Test cinematic mode, manual orbit, zoom limits, reset view, window resizing, UI fading, and audio activation.
 - Inspect multiple camera angles for disconnected geometry, shoreline gaps, clipping, and incorrect reflections.
 - Check the console for errors and confirm that audio events fire.
 - Do not claim a feature works unless it has been verified. If the required browser testing is unavailable, state that clearly.
+
+DO NOT TOUCH OR LOOK AT ANY FILES OUTSIDE THIS WORKSPACE OR IN ANY OTHER DSH WORKSPACES. DO NOT READ OR COPY CODE FROM ANY OTHER WORKSPACES.
