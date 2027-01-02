@@ -165,103 +165,157 @@ const SOIL_BOTTOM = -3.6, PLINTH_BOTTOM = -4.18;
 const WATER_MIN = -1.95;              // bottom of closed water volume
 const WAT_X = 13.994, WAT_Z = 8.994;  // water volume inside block faces (no coplanar overlap)
 
-// Hourglass land: two triangles pointing inward, joined by grassy neck
-const TRI_L = [[-11.8, -7.55], [-11.8, 7.55], [-1.35, 0.0]];
-const TRI_R = [[11.8, -7.55], [11.8, 7.55], [1.35, 0.0]];
-
-// Robust point-in-triangle signed distance + min edge distance
-function sdTri(px, pz, t) {
-  const ax = t[0][0], az = t[0][1], bx = t[1][0], bz = t[1][1], cx = t[2][0], cz = t[2][1];
-  const cross = (x1, z1, x2, z2, x3, z3) => (x2 - x1) * (z3 - z1) - (z2 - z1) * (x3 - x1);
-  const c0 = cross(ax, az, bx, bz, px, pz);
-  const c1 = cross(bx, bz, cx, cz, px, pz);
-  const c2 = cross(cx, cz, ax, az, px, pz);
-  const inside = (c0 >= 0 && c1 >= 0 && c2 >= 0) || (c0 <= 0 && c1 <= 0 && c2 <= 0);
-  let best = 1e9;
-  const pts = [[ax, az, bx, bz], [bx, bz, cx, cz], [cx, cz, ax, az]];
-  for (let i = 0; i < 3; i++) {
-    const p = pts[i], ex = p[2] - p[0], ez = p[3] - p[1];
-    const tpar = clamp(((px - p[0]) * ex + (pz - p[1]) * ez) / (ex * ex + ez * ez), 0, 1);
-    const dx = px - (p[0] + tpar * ex), dz = pz - (p[1] + tpar * ez);
-    best = Math.min(best, Math.hypot(dx, dz));
-  }
-  return inside ? -best : best;
+// Hourglass mudflats: two smooth star-shaped organic lobes (rounded teardrop outlines with
+// natural bays and spits) joined by one thin grassy neck. Star-shaped polar radius => no sharp
+// corners, no self-intersections, no detached islands by construction.
+const NECK_R = 0.50;
+const LOBE_P = [
+  { side: -1, cx: -7.55, c0: 4.92, c1: -0.12, c2: 0.66, c3: 0.16, ph: 0.7, sx: 1.3, sz: 9.2 },
+  { side: 1,  cx: 7.55,  c0: 4.92, c1: -0.12, c2: 0.66, c3: 0.16, ph: 2.3, sx: 4.7, sz: 2.6 }
+];
+function lobeRadius(psi, P) {
+  const cs = Math.cos(psi), sn = Math.sin(psi);
+  let R = P.c0 + P.c1 * cs + P.c2 * Math.cos(2 * psi) + P.c3 * Math.cos(3 * psi);
+  R += 0.36 * (noise2(cs * 1.8 + P.sx, sn * 1.8 + P.sz) - 0.5) * 2;
+  R += 0.10 * Math.cos(5 * psi + P.ph) + 0.05 * Math.cos(7 * psi - P.ph * 1.7);
+  return R;
 }
+function oneLobeSDF(x, z, P) {
+  const uIn = -P.side * (x - P.cx); // positive toward neck
+  const r = Math.hypot(uIn, z);
+  return r - lobeRadius(Math.atan2(z, uIn), P);
+}
+function neckSDF(x, z) {
+  const nxD = Math.abs(x) - 1.95, nzD = Math.abs(z) - NECK_R;
+  return Math.hypot(Math.max(nxD, 0), Math.max(nzD, 0)) + Math.min(Math.max(nxD, nzD), 0) - 0.05;
+}
+function landLobeSDF(x, z) {
+  return Math.min(oneLobeSDF(x, z, LOBE_P[0]), oneLobeSDF(x, z, LOBE_P[1]));
+}
+function landSDF(x, z) { return smin(landLobeSDF(x, z), neckSDF(x, z), 0.55); }
+
 function sdSeg(px, pz, ax, az, bx, bz) {
   const ex = bx - ax, ez = bz - az;
   const t = clamp(((px - ax) * ex + (pz - az) * ez) / (ex * ex + ez * ez), 0, 1);
   return Math.hypot(px - (ax + t * ex), pz - (az + t * ez));
 }
 
-// Bay channels around the triangle hypotenuses + short tidal inlets indenting edges
-const CREEKS = [
-  [[-14.0, -2.4], [-11.6, -5.9], [-7.6, -7.7], [-2.0, -8.6]],
-  [[-14.0, 2.8], [-11.6, 5.9], [-7.6, 7.7], [-2.0, 8.6]],
-  [[14.0, 2.4], [11.6, 5.9], [7.6, 7.7], [2.0, 8.6]],
-  [[14.0, -2.8], [11.6, -5.9], [7.6, -7.7], [2.0, -8.6]],
-  // Short inlets into mudflat margins (narrow, do not sever triangles)
-  [[-10.6, 0.6], [-9.8, 0.4], [-8.8, 0.7]],
-  [[-6.8, -3.75], [-6.3, -2.95], [-5.4, -2.65]],
-  [[6.8, 3.8], [6.3, 2.95], [5.4, 2.65]],
-  [[10.6, -0.6], [9.8, -0.4], [8.8, -0.7]]
+// Graded meandering tidal creeks: control points [x, z, bedElev, halfWidth], subdivided along a smooth
+// Catmull-Rom spline so creek centre-lines are sinuous curves with no straight polyline corners.
+const CREEK_LINES = [
+  { pts: [[-13.6,-6.9,-0.10,0.40],[-11.9,-5.7,-0.03,0.35],[-10.2,-4.9,0.006,0.29],[-8.6,-4.6,0.024,0.23],[-6.7,-4.3,0.035,0.17]] },
+  { pts: [[-13.6,6.9,-0.10,0.40],[-11.8,5.6,-0.03,0.35],[-10.0,4.3,0.006,0.29],[-8.4,3.7,0.024,0.23],[-6.6,3.6,0.035,0.17]] },
+  { pts: [[13.6,-6.7,-0.10,0.40],[11.8,-5.2,-0.03,0.35],[10.1,-4.1,0.006,0.29],[8.4,-3.6,0.024,0.23],[6.6,-3.5,0.035,0.17]] },
+  { pts: [[13.6,6.7,-0.10,0.40],[11.7,5.5,-0.03,0.35],[10.2,4.8,0.006,0.29],[8.7,4.5,0.024,0.23],[7.4,4.2,0.035,0.17]] },
+  { pts: [[-8.3,-6.9,0.034,0.15],[-9.1,-6.1,0.020,0.19],[-9.7,-5.1,0.006,0.23]] },
+  { pts: [[8.8,-6.8,0.034,0.15],[9.3,-5.7,0.020,0.19],[9.7,-4.2,0.006,0.23]] }
 ];
+function catmullRomLine(ctrl, subdiv) {
+  const out = [], n = ctrl.length;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = ctrl[Math.max(0, i - 1)], p1 = ctrl[i], p2 = ctrl[i + 1], p3 = ctrl[Math.min(n - 1, i + 2)];
+    for (let s = 0; s < subdiv; s++) {
+      const t = s / subdiv, t2 = t * t, t3 = t2 * t;
+      const row = [];
+      for (let k = 0; k < 4; k++) {
+        row.push(0.5 * ((2 * p1[k]) + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3));
+      }
+      out.push(row);
+    }
+  }
+  out.push(ctrl[n - 1].slice());
+  return out;
+}
 const CREEK_SEGS = [];
-for (let pi = 0; pi < CREEKS.length; pi++) {
-  const poly = CREEKS[pi];
-  for (let i = 0; i < poly.length - 1; i++) {
-    const [ax, az] = poly[i], [bx, bz] = poly[i + 1];
-    CREEK_SEGS.push({ ax, az, bx, bz, w: pi < 4 ? 0.78 : 0.27,
-      minx: Math.min(ax, bx) - 2.5, maxx: Math.max(ax, bx) + 2.5,
-      minz: Math.min(az, bz) - 2.5, maxz: Math.max(az, bz) + 2.5 });
+for (const cl of CREEK_LINES) {
+  const p = catmullRomLine(cl.pts, 6);
+  for (let i = 0; i < p.length - 1; i++) {
+    CREEK_SEGS.push({
+      ax: p[i][0], az: p[i][1], bx: p[i+1][0], bz: p[i+1][1],
+      b0: p[i][2], b1: p[i+1][2], w0: p[i][3], w1: p[i+1][3],
+      minx: Math.min(p[i][0], p[i+1][0]) - 1.2, maxx: Math.max(p[i][0], p[i+1][0]) + 1.2,
+      minz: Math.min(p[i][1], p[i+1][1]) - 1.2, maxz: Math.max(p[i][1], p[i+1][1]) + 1.2
+    });
   }
 }
-function creekField(x, z) {
-  let bestQ = 1e9, bestD = 1e9, bestW = 0.4;
+function carveCreeks(x, z, h) {
+  // C-infinity smooth weighted blend of nearby segment channel profiles (no segment-switch seams)
+  let sumW = 0, sumT = 0;
   for (let i = 0; i < CREEK_SEGS.length; i++) {
     const s = CREEK_SEGS[i];
     if (x < s.minx || x > s.maxx || z < s.minz || z > s.maxz) continue;
-    const dd = sdSeg(x, z, s.ax, s.az, s.bx, s.bz);
-    const q = dd / s.w;
-    if (q < bestQ) { bestQ = q; bestD = dd; bestW = s.w; }
+    const ex = s.bx - s.ax, ez = s.bz - s.az;
+    const t = clamp(((x - s.ax) * ex + (z - s.az) * ez) / (ex * ex + ez * ez), 0, 1);
+    const d = Math.hypot(x - (s.ax + t * ex), z - (s.az + t * ez));
+    const w = lerp(s.w0, s.w1, t);
+    const q = d / (w * 1.32);
+    const wt = Math.exp(-q * q * q * q);
+    sumW += wt;
+    sumT += wt * (lerp(s.b0, s.b1, t) + 0.070 * Math.pow(d / w, 2));
   }
-  return [bestQ, bestD, bestW];
+  if (sumW < 1e-7) return h;
+  const target = sumT / sumW;
+  const mask = smoothstep(0.015, 0.35, sumW);
+  return lerp(h, smin(h, target, 0.05), mask);
 }
-function creekDist(x, z) { return creekField(x, z)[1]; }
+function creekDist(x, z) {
+  let bestD = 1e9;
+  for (let i = 0; i < CREEK_SEGS.length; i++) {
+    const s = CREEK_SEGS[i];
+    bestD = Math.min(bestD, sdSeg(x, z, s.ax, s.az, s.bx, s.bz));
+  }
+  return bestD;
+}
+function creekField(x, z) {
+  const d = creekDist(x, z);
+  return [d / 0.3, d, 0.3];
+}
 
-const HIDE_POS = { x: -7.8, z: -2.95, yaw: -0.58 };
+const PROFILE_KNOTS = [[-8,0.182],[-4,0.180],[-2.6,0.170],[-1.3,0.136],[0.2,0.080],[1.6,0.012],[3.2,-0.095],[6.0,-0.20]];
+function profileH(d) {
+  if (d <= PROFILE_KNOTS[0][0]) return PROFILE_KNOTS[0][1];
+  for (let i = 0; i < PROFILE_KNOTS.length - 1; i++) {
+    if (d <= PROFILE_KNOTS[i + 1][0]) {
+      const t = (d - PROFILE_KNOTS[i][0]) / (PROFILE_KNOTS[i + 1][0] - PROFILE_KNOTS[i][0]);
+      return lerp(PROFILE_KNOTS[i][1], PROFILE_KNOTS[i + 1][1], t * t * (3 - 2 * t));
+    }
+  }
+  return PROFILE_KNOTS[PROFILE_KNOTS.length - 1][1];
+}
+
+const HIDE_POS = { x: -8.2, z: -2.05, yaw: 1.24 };
+function hideLocalXZ(x, z) {
+  const dx = x - HIDE_POS.x, dz = z - HIDE_POS.z, c = Math.cos(HIDE_POS.yaw), sn = Math.sin(HIDE_POS.yaw);
+  return [dx * c - dz * sn, dx * sn + dz * c];
+}
 const STAKES = [
   { x: 5.55, z: 2.15, h: 2.35, leanX: 0.15, leanZ: 0.09, r: 0.068 },
   { x: 6.18, z: 2.52, h: 2.02, leanX: -0.11, leanZ: 0.18, r: 0.062 },
   { x: 5.05, z: 2.68, h: 2.58, leanX: 0.08, leanZ: -0.14, r: 0.072 }
 ];
-const NECK_R = 0.52;
 
 function baseMudHeight(x, z) {
-  const dL = sdTri(x, z, TRI_L), dR = sdTri(x, z, TRI_R);
-  let dLand = Math.min(dL, dR);
-  const nxD = Math.abs(x) - 1.48, nzD = Math.abs(z) - NECK_R;
-  const dNeckSeg = Math.hypot(Math.max(nxD, 0), Math.max(nzD, 0)) + Math.min(Math.max(nxD, nzD), 0) - 0.05;
-  dLand = smin(dLand, dNeckSeg, 0.22);
-  dLand += 0.04 * (noise2(x * 1.5 + 4.4, z * 1.5 - 2.2) - 0.5) * 2;
+  const dLobe = landLobeSDF(x, z);
+  let h = profileH(dLobe);
+  const reliefMask = smoothstep(1.3, -0.8, dLobe);
+  h += reliefMask * (0.010 * (fbm2(x * 0.32 + 3.1, z * 0.32 - 1.7, 3) - 0.5) * 2 + 0.003 * (noise2(x * 1.3, z * 1.3) - 0.5) * 2);
 
-  // Shoreline at low tide hugs the geometric triangle edges (dLand ~ 0.7); bays drop below water
-  let h = 0.03 + 0.145 * smoothstep(0.15, -3.4, dLand) - 0.22 * smoothstep(0.15, 3.4, dLand);
-  h += 0.018 * (fbm2(x * 0.26 + 3.1, z * 0.26 - 1.7, 3) - 0.5) * 2;
-  h += 0.005 * (noise2(x * 1.5, z * 1.5) - 0.5);
+  // Tidal bays either side of the grassy neck: water separates the two flats right up to the neck,
+  // while the neck itself (half-length 1.95m) bridges continuously into both mudflat inner banks.
+  const ax = Math.abs(x);
+  const neckEdge = 0.56 + 0.22 * smoothstep(1.5, 3.6, ax);
+  const neckGap = smoothstep(0.85, -0.55, Math.abs(z) - neckEdge) * smoothstep(2.30, 1.62, ax);
+  h = lerp(h, -0.085, neckGap);
 
-  // Narrow inlets carve below water level; bay channels deepen water flow paths
-  const cf = creekField(x, z);
-  const depthScale = cf[2] > 0.5 ? 0.24 : 0.13;
-  h -= depthScale * Math.exp(-Math.pow(cf[1] / cf[2], 2.4));
+  h = carveCreeks(x, z, h);
 
-  // Grassy neck ridge (thin saltmarsh strip)
-  const neckMask = smoothstep(0.16, -0.32, dNeckSeg);
-  const neckH = 0.42 + 0.022 * noise2(x * 1.5 + 5, z * 2.2) + 0.009 * noise2(x * 4.2, z * 4.2);
+  const neckMask = smoothstep(0.42, -0.18, neckSDF(x, z));
+  const neckH = 0.42 + 0.020 * noise2(x * 1.5 + 5, z * 2.2) + 0.008 * noise2(x * 4.2, z * 4.2);
   h = lerp(h, neckH, neckMask);
 
-  // Saltmarsh hummock under the bird hide
-  const hd = Math.hypot(x - HIDE_POS.x, z - HIDE_POS.z);
-  h += 0.12 * Math.exp(-(hd * hd) / (2 * 1.7 * 1.7)) * smoothstep(0.5, -0.8, dLand);
+  // Gentle, wide saltmarsh bank under the bird hide (blends into surrounding mudflat, never an island)
+  const hd2 = (x - HIDE_POS.x) * (x - HIDE_POS.x) + (z - HIDE_POS.z) * (z - HIDE_POS.z);
+  h += 0.030 * Math.exp(-hd2 / (2 * 2.2 * 2.2)) * smoothstep(0.5, -0.8, dLobe);
   return h;
 }
 
@@ -270,26 +324,31 @@ const RUNNELS = [];
 {
   const hr = mulberry32(SEED + 77);
   let tries = 0;
-  while (HOLLOWS.length < 34 && tries < 14000) {
+  while (HOLLOWS.length < 20 && tries < 20000) {
     tries++;
     const side = HOLLOWS.length % 2 === 0 ? -1 : 1;
-    const x = side * (2.6 + hr() * 7.8);
-    const z = (hr() - 0.5) * 10.6;
-    const dL = Math.min(sdTri(x, z, TRI_L), sdTri(x, z, TRI_R));
-    if (dL > -1.65) continue;
+    const x = side * (2.5 + hr() * 9.4);
+    const z = (hr() - 0.5) * 12.4;
+    const dL = landLobeSDF(x, z);
+    if (dL > -1.45) continue;
     const cd = creekDist(x, z);
-    if (cd < 0.9 || cd > 4.2) continue;
-    if (Math.hypot(x - HIDE_POS.x, z - HIDE_POS.z) < 2.8) continue;
-    if (Math.hypot(x - 5.6, z - 2.4) < 1.8) continue;
+    if (cd < 0.72 || cd > 5.0) continue;
+    const hl = hideLocalXZ(x, z);
+    if (Math.abs(hl[0]) < 2.55 && Math.abs(hl[1]) < 2.1) continue;
+    if (Math.hypot(x - 5.6, z - 2.4) < 1.9) continue;
+    // Irregular oval/kidney pool outline (elliptical axes + low harmonics, rotated randomly)
+    const rx = 0.40 + hr() * 0.40, rz = rx * (0.50 + hr() * 0.32), rot = hr() * Math.PI;
+    const a2 = 0.13 + hr() * 0.09, p2 = hr() * Math.PI * 2;
+    const a3 = 0.05 + hr() * 0.06, p3 = hr() * Math.PI * 2;
+    const r = rx * 1.24; // max outer radius incl. harmonics and soft bank margin
     let ok = true;
-    for (const h of HOLLOWS) if (Math.hypot(h.x - x, h.z - z) < h.r + 1.05) { ok = false; break; }
+    for (const h of HOLLOWS) if (Math.hypot(h.x - x, h.z - z) < h.r + r + 0.55) { ok = false; break; }
     if (!ok) continue;
     const h0 = baseMudHeight(x, z);
-    const floorH = clamp(h0 - (0.055 + hr() * 0.03), 0.052, 0.082);
-    const r = 0.46 + hr() * 0.48;
-    HOLLOWS.push({ x, z, r, depth: h0 - floorH, floorH });
-    // Connect most hollows via low-invert runnel to nearest creek/bay channel segment
-    if (HOLLOWS.length % 4 !== 0) {
+    const floorH = clamp(h0 - (0.068 + hr() * 0.032), 0.064, 0.096);
+    HOLLOWS.push({ x, z, r, rx, rz, rot, a2, p2, a3, p3, depth: h0 - floorH, floorH });
+    // Curved feeder path from nearest creek segment to hollow centre (used by sim tidal link mask)
+    {
       let bestD = 1e9, cx = 0, cz = 0;
       for (const s of CREEK_SEGS) {
         const ex = s.bx - s.ax, ez = s.bz - s.az;
@@ -298,7 +357,15 @@ const RUNNELS = [];
         const d = Math.hypot(x - px, z - pz);
         if (d < bestD) { bestD = d; cx = px; cz = pz; }
       }
-      RUNNELS.push({ ax: cx, az: cz, bx: x, bz: z, floorH: floorH - 0.004 });
+const dxr = x - cx, dzr = z - cz, lenr = Math.hypot(dxr, dzr) || 1;
+      const bow = ((HOLLOWS.length % 2 === 0) ? 1 : -1) * Math.min(0.55, lenr * 0.22);
+      const mx = (cx + x) * 0.5 - (dzr / lenr) * bow, mz = (cz + z) * 0.5 + (dxr / lenr) * bow;
+      const pts = [];
+      for (let k = 0; k <= 10; k++) {
+        const u = k / 10, iu = 1 - u;
+        pts.push([iu * iu * cx + 2 * iu * u * mx + u * u * x, iu * iu * cz + 2 * iu * u * mz + u * u * z]);
+      }
+      RUNNELS.push({ pts, x: x, z: z });
     }
   }
 }
@@ -308,25 +375,19 @@ function terrainHeight(x, z) {
   for (let i = 0; i < HOLLOWS.length; i++) {
     const hh = HOLLOWS[i];
     const dx = x - hh.x, dz = z - hh.z;
-    const r2 = dx * dx + dz * dz, R2 = hh.r * hh.r;
-    if (r2 < R2) {
-      const q = 1 - r2 / R2;
-      h = Math.min(h, lerp(h, hh.floorH - 0.004, Math.pow(q, 0.85)));
-    }
-  }
-  for (let i = 0; i < RUNNELS.length; i++) {
-    const rn = RUNNELS[i];
-    const ex = rn.bx - rn.ax, ez = rn.bz - rn.az;
-    const len2 = ex * ex + ez * ez;
-    const t = clamp(((x - rn.ax) * ex + (z - rn.az) * ez) / len2, 0, 1);
-    const px = rn.ax + t * ex, pz = rn.az + t * ez;
-    const d = Math.hypot(x - px, z - pz);
-    if (d < 0.15) {
-      // Nearly level low runnel invert -> creek/bay water enters hollow as soon as water surface passes floorH
-      const invert = rn.floorH + 0.012 * (1 - t);
-      const blend = smoothstep(0.15, 0.065, d);
-      h = lerp(h, Math.min(h, invert), blend);
-    }
+    const bR = hh.r * 1.25;
+    if (dx * dx + dz * dz > bR * bR) continue;
+    const c = Math.cos(hh.rot), sn = Math.sin(hh.rot);
+    const lx = dx * c + dz * sn, lz = -dx * sn + dz * c;
+    const q = Math.hypot(lx / hh.rx, lz / hh.rz);
+    if (q > 1.45) continue;
+    const ang = Math.atan2(lz / hh.rz, lx / hh.rx);
+    const sMod = 1 + hh.a2 * Math.cos(2 * ang + hh.p2) + hh.a3 * Math.cos(3 * ang + hh.p3);
+    const u = q / sMod;
+    // Smooth C1 saucer bank blend (no hard circular rim line) with gently dished pool floor
+    const w = smoothstep(1.12, 0.48, u);
+    const bowl = hh.floorH + 0.012 * Math.min(1, u * u);
+    h = lerp(h, Math.min(h, bowl), w);
   }
   return h;
 }
@@ -353,10 +414,10 @@ scene.background = new THREE.Color(0xd7e4ec);
 
 const camera = new THREE.OrthographicCamera(-20, 20, 12, -12, 0.5, 600);
 
-const hemi = new THREE.HemisphereLight(0xd4e8ff, 0x5e503c, 0.88);
+const hemi = new THREE.HemisphereLight(0xe4eefb, 0x6a5b43, 1.02);
 scene.add(hemi);
 
-const sun = new THREE.DirectionalLight(0xfff0d4, 3.35);
+const sun = new THREE.DirectionalLight(0xfff0d4, 3.15);
 sun.position.copy(SUN_DIR).multiplyScalar(65);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096, 4096);
@@ -614,35 +675,63 @@ const simChannel = new Uint8Array(SCOUNT); // permanent tidal water channels (ou
 for (let j = 0; j < SNZ; j++) {
   for (let i = 0; i < SNX; i++) {
     const idx = j * SNX + i, x = -14 + i * simDx, z = -9 + j * simDz;
-    const dL = Math.min(sdTri(x, z, TRI_L), sdTri(x, z, TRI_R));
-    const cf = creekField(x, z);
-    if (dL > 1.2 || (simBed[idx] < -0.02 && cf[0] < 1.3)) simChannel[idx] = 1;
+    simBed[idx] = terrainHeight(x, z);
+    const dLobe = landLobeSDF(x, z);
+    let ch = (dLobe > 1.55 && neckSDF(x, z) > 0.35) ? 1 : 0;
+    // Tidal creek beds stay hydraulically connected to the estuary water level along their graded beds
+    if (ch === 0 && creekDist(x, z) < 0.24) ch = 1;
+    simChannel[idx] = ch;
+  }
+}
+// Meandering feeder link cells (from each curved feeder path into its hollow basin) connected to tide supply
+for (const rn of RUNNELS) {
+  const pts = rn.pts;
+  for (let j = 0; j < SNZ; j++) {
+    const z = -9 + j * simDz;
+    if (z < pts[0][1] - 1.5 && z < pts[pts.length - 1][1] - 1.5) continue;
+    for (let i = 0; i < SNX; i++) {
+      const x = -14 + i * simDx, idx = j * SNX + i;
+      if (simChannel[idx] || neckSDF(x, z) < 0.45) continue;
+      const hl = hideLocalXZ(x, z);
+      if (Math.abs(hl[0]) < 1.9 && Math.abs(hl[1]) < 1.4) continue; // keep hide pad dry
+      let minD = 1e9;
+      for (let k = 0; k < pts.length - 1; k++) {
+        minD = Math.min(minD, sdSeg(x, z, pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1]));
+        if (minD < 0.22) break;
+      }
+      if (minD < 0.23) simChannel[idx] = 1;
+    }
   }
 }
 const simTexArr = new Uint16Array(SCOUNT * 4);
 const toHalf = THREE.DataUtils.toHalfFloat;
 
-for (let j = 0; j < SNZ; j++) {
-  for (let i = 0; i < SNX; i++) {
-    const idx = j * SNX + i;
-    const x = -14 + i * simDx, z = -9 + j * simDz;
-    simBed[idx] = terrainHeight(x, z);
-  }
-}
 // Static grass mask per terrain position
 function grassAmountAt(x, z, h) {
-  const nxD = Math.abs(x) - 1.48, nzD = Math.abs(z) - 0.60;
-  const dNeckSeg = Math.hypot(Math.max(nxD, 0), Math.max(nzD, 0)) + Math.min(Math.max(nxD, nzD), 0) - 0.05;
-  const neck = smoothstep(0.22, -0.30, dNeckSeg) * smoothstep(0.24, 0.32, h);
-  const hd = Math.hypot(x - HIDE_POS.x, z - HIDE_POS.z);
-  const hummock = smoothstep(2.3, 1.0, hd) * 0.85;
-  const patch = smoothstep(0.48, 0.74, noise2(x * 1.6 + 11, z * 1.6)) * smoothstep(0.205, 0.25, h) * 0.45;
-  return clamp(Math.max(neck, hummock, patch), 0, 1);
+  const dNeckSeg = neckSDF(x, z);
+  const neck = smoothstep(0.20, -0.26, dNeckSeg) * smoothstep(0.28, 0.36, h);
+  const hd = Math.hypot(x - HIDE_POS.x, z - HIDE_POS.z) * (0.88 + 0.24 * noise2(x * 0.9 + 3.3, z * 0.9 - 1.1));
+  const hummock = smoothstep(2.9, 1.6, hd) * smoothstep(0.13, 0.16, h) * 0.88;
+  const patch = smoothstep(0.55, 0.78, noise2(x * 1.3 + 11, z * 1.3)) * smoothstep(0.178, 0.20, h) * 0.32;
+  let g = clamp(Math.max(neck, hummock, patch), 0, 1);
+  const hl = hideLocalXZ(x, z);
+  if (Math.abs(hl[0]) < 1.98 && Math.abs(hl[1]) < 1.43) g = 0; // never inside hide walls or doorway
+  if (Math.abs(hl[0]) < 0.38 && hl[1] < -1.2 && hl[1] > -2.75) g *= 0.15; // duckboard walk
+  return g;
 }
 
-const bedTexArr = new Uint16Array(SCOUNT * 4);
-for (let i = 0; i < SCOUNT; i++) { bedTexArr[i*4] = toHalf(simBed[i]); bedTexArr[i*4+1] = 0; bedTexArr[i*4+2] = 0; bedTexArr[i*4+3] = toHalf(1); }
-const bedTex = new THREE.DataTexture(bedTexArr, SNX, SNZ, THREE.RGBAFormat, THREE.HalfFloatType);
+// High-resolution static bed texture at exact texel centres (no half-texel shoreline shift)
+const BED_NX = 560, BED_NZ = 360;
+const bedTexArr = new Uint16Array(BED_NX * BED_NZ * 4);
+for (let j = 0; j < BED_NZ; j++) {
+  for (let i = 0; i < BED_NX; i++) {
+    const o = (j * BED_NX + i) * 4;
+    const x = -14 + (i + 0.5) * (28 / BED_NX), z = -9 + (j + 0.5) * (18 / BED_NZ);
+    bedTexArr[o] = toHalf(terrainHeight(x, z));
+    bedTexArr[o + 1] = 0; bedTexArr[o + 2] = 0; bedTexArr[o + 3] = toHalf(1);
+  }
+}
+const bedTex = new THREE.DataTexture(bedTexArr, BED_NX, BED_NZ, THREE.RGBAFormat, THREE.HalfFloatType);
 bedTex.magFilter = THREE.LinearFilter; bedTex.minFilter = THREE.LinearFilter;
 bedTex.wrapS = bedTex.wrapT = THREE.ClampToEdgeWrapping;
 bedTex.needsUpdate = true;
@@ -654,7 +743,7 @@ simTex.wrapS = simTex.wrapT = THREE.ClampToEdgeWrapping;
 let tideNow = 0.04, tideRate = 0;
 function tideTargetAt(t) {
   // Flooding/ebbing cycle, period 54s, starting near low water on the flood
-  const mid = 0.088, amp = 0.058, period = 56;
+  const mid = 0.100, amp = 0.052, period = 56;
   const ph = (2 * Math.PI * t) / period - 1.20;
   return mid + amp * Math.sin(ph);
 }
@@ -741,16 +830,39 @@ function stepWater(dt, simTime) {
     simD[i] = simChannel[i] ? Math.max(simD2[i], Math.max(0, Ht - simBed[i]) * 0.94) : simD2[i];
     const w = simWet[i];
     const isWet = simD[i] > 0.004 ? 1 : 0;
-    simWet[i] = isWet > w ? Math.min(1, w + dt * 4.5) : Math.max(0, w - dt * 0.055);
+    simWet[i] = isWet > w ? Math.min(1, w + dt * 4.5) : Math.max(0, w - dt * 0.12);
   }
 }
-const simSurfSmooth = new Float32Array(SCOUNT), simDepthSmooth = new Float32Array(SCOUNT);
+// Visual-only spatial smoothing of depth/wetness before GPU upload (raw simD/simWet physics untouched).
+// Removes cell-scale square steps so water-mud shorelines follow smooth curves.
+const simDispA = new Float32Array(SCOUNT), simDispB = new Float32Array(SCOUNT);
+const simWetA = new Float32Array(SCOUNT), simWetB = new Float32Array(SCOUNT);
+function blurField(src, tmp) {
+  for (let j = 0; j < SNZ; j++) {
+    for (let i = 0; i < SNX; i++) {
+      const a = j * SNX + i;
+      const l = i > 0 ? src[a - 1] : src[a], r = i < SNX - 1 ? src[a + 1] : src[a];
+      tmp[a] = 0.25 * l + 0.5 * src[a] + 0.25 * r;
+    }
+  }
+  for (let j = 0; j < SNZ; j++) {
+    for (let i = 0; i < SNX; i++) {
+      const a = j * SNX + i;
+      const u = j > 0 ? tmp[a - SNX] : tmp[a], d = j < SNZ - 1 ? tmp[a + SNX] : tmp[a];
+      src[a] = 0.25 * u + 0.5 * tmp[a] + 0.25 * d;
+    }
+  }
+}
 function uploadSimTexture() {
+  simDispA.set(simD); simWetA.set(simWet);
+  blurField(simDispA, simDispB); blurField(simDispA, simDispB);
+  blurField(simWetA, simWetB);
   for (let i = 0; i < SCOUNT; i++) {
     const o = i * 4;
-    simTexArr[o] = toHalf(simD[i]);
-    simTexArr[o + 1] = toHalf(simWet[i]);
-    simTexArr[o + 2] = toHalf(simBed[i] + simD[i]);
+    const dSm = simDispA[i];
+    simTexArr[o] = toHalf(dSm);
+    simTexArr[o + 1] = toHalf(simWetA[i]);
+    simTexArr[o + 2] = toHalf(simBed[i] + dSm);
     simTexArr[o + 3] = toHalf(1);
   }
   simTex.needsUpdate = true;
@@ -775,7 +887,7 @@ uploadSimTexture();
 // ------------------------------------------------------------------------
 // Terrain: connected top, volumetric cut sides (strata + water pockets), bottom
 // ------------------------------------------------------------------------
-const TN_X = 360, TN_Z = 232;
+const TN_X = 440, TN_Z = 284;
 const terrainGeo = new THREE.BufferGeometry();
 const tPos = [], tSide = [], tGrass = [], tIdx = [];
 const xs = new Float32Array(TN_X + 1), zs = new Float32Array(TN_Z + 1);
@@ -950,9 +1062,10 @@ terrainMat.onBeforeCompile = (shader) => {
       ${GLSL_BUMP}`)
     .replace('#include <map_fragment>', `#include <map_fragment>
       vec2 simUv = clamp((vWorldPos.xz - uSimMin) / uSimSize, 0.002, 0.998);
-      vec4 sinfo = texture2D(uSim, simUv);
+      vec2 simUvTex = simUv * vec2(223.0 / 224.0, 143.0 / 144.0) + vec2(0.5 / 224.0, 0.5 / 144.0);
+      vec4 sinfo = texture2D(uSim, simUvTex);
       float sDepth = sinfo.r;
-      float sWet = max(sinfo.g, smoothstep(0.001, 0.012, sDepth));
+      float sWet = max(sinfo.g * (0.78 + 0.22 * fbm3(vWorldPos.xz * 4.2)), smoothstep(0.001, 0.010, sDepth));
 
       // Fine laminated sediment strata on cut sides (umber, silt, sand lenses, blue-grey clay)
       float sy = vWorldPos.y + 0.06 * sin(vWorldPos.x * 0.48 + vWorldPos.z * 0.35) + 0.035 * (fbm3(vWorldPos.xz * 1.2) - 0.5);
@@ -971,13 +1084,16 @@ terrainMat.onBeforeCompile = (shader) => {
       float paleLine = smoothstep(0.93, 0.99, sin(sy * 125.0 + vn2(vWorldPos.xz * 4.0) * 3.0));
       sideCol += vec3(0.04, 0.036, 0.028) * paleLine;
 
-      // Dark estuary mud: glossy chocolate-olive when wet, warm grey-brown silt when drying
+      // Estuary silt mud: warm grey-taupe silty sand when drying, glossy olive-taupe when wet
       float mottle = fbm3(vWorldPos.xz * 1.9);
-      vec3 dryMud = mix(vec3(0.050, 0.044, 0.034), vec3(0.070, 0.061, 0.046), mottle);
-      vec3 wetMud = mix(vec3(0.016, 0.014, 0.011), vec3(0.032, 0.028, 0.021), mottle);
-      float mudWetMix = smoothstep(0.08, 0.85, sWet) * 0.85 + smoothstep(0.0, 0.02, sDepth) * 0.15;
-      vec3 mudCol = mix(dryMud, wetMud, clamp(mudWetMix, 0.0, 1.0));
-      mudCol *= 0.84 + 0.32 * fbm3(vWorldPos.xz * 11.0) + 0.16 * vn2(vWorldPos.xz * 42.0);
+      vec3 dryMud = mix(vec3(0.135, 0.118, 0.090), vec3(0.198, 0.175, 0.132), mottle);
+      vec3 wetMud = mix(vec3(0.060, 0.052, 0.039), vec3(0.094, 0.082, 0.061), mottle);
+      float mudWetMix = clamp(smoothstep(0.12, 0.95, sWet) * 0.74 + smoothstep(0.0, 0.010, sDepth) * 0.26, 0.0, 1.0);
+      vec3 mudCol = mix(dryMud, wetMud, mudWetMix);
+      // Subtle olive-green diatom film in damp hollow margins + pale silt streaks on higher banks
+      float algae = smoothstep(0.42, 0.78, fbm3(vWorldPos.xz * 0.85 + 7.0)) * smoothstep(0.16, 0.03, abs(vWorldPos.y - 0.095));
+      mudCol = mix(mudCol, vec3(0.082, 0.090, 0.044), algae * 0.28 * (1.0 - mudWetMix * 0.6));
+      mudCol *= 0.90 + 0.20 * fbm3(vWorldPos.xz * 11.0) + 0.10 * vn2(vWorldPos.xz * 42.0);
       // Fine estuarine silt ripple shading on exposed mud
       float ripMask = smoothstep(0.45, 0.75, vn2(vWorldPos.xz * 0.55));
       float rip = sin(vWorldPos.x * 22.0 + vWorldPos.z * 9.0 + 4.0 * fbm3(vWorldPos.xz * 2.4));
@@ -988,12 +1104,12 @@ terrainMat.onBeforeCompile = (shader) => {
       diffuseColor.rgb = mix(topCol, sideCol, vSide);
     `)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      float topRough = mix(0.62, 0.17, clamp(mudWetMix, 0.0, 1.0));
+      float topRough = mix(0.72, 0.16, mudWetMix);
       roughnessFactor = mix(topRough, 0.78, vSide);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec2 bUv = mix(vWorldPos.xz * 0.62, vec2(vWorldPos.x + vWorldPos.z, vWorldPos.y * 2.4) * 0.8, vSide);
       vec3 mapN = texture2D(uBump, bUv).xyz * 2.0 - 1.0;
-      mapN.xy *= mix(0.95, 0.42, vSide);
+      mapN.xy *= mix(0.62, 0.42, vSide);
       vec3 nwPert = perturbWorldN(normalize(vWorldNormal), vWorldPos, bUv, mapN);
       vec3 blendN = normalize(mix(normal, (viewMatrix * vec4(nwPert, 0.0)).xyz, 0.72));
       normal = normalize(mix(normal, blendN, 0.85));`);
@@ -1097,7 +1213,7 @@ scene.add(plinthMesh);
 // ------------------------------------------------------------------------
 // Closed water volume (shared coordinates top<->sides, moving waves, inside bounds)
 // ------------------------------------------------------------------------
-const WN_X = 280, WN_Z = 180;
+const WN_X = 420, WN_Z = 270;
 const wPos = [], wIdx = [], wTop = [], wSide = [], wOut = [];
 // Top grid
 for (let j = 0; j <= WN_Z; j++) {
@@ -1251,15 +1367,15 @@ waterMat.onBeforeCompile = (shader) => {
       varying float vDepthV;
       ${GLSL_WAVES}`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>
-      vec2 simUv = clamp((position.xz - uSimMin) / uSimSize, 0.002, 0.998);
-      vec4 sinfo = texture2D(uSim, simUv);
+      vec2 simUv = clamp((position.xz - uSimMin) / uSimSize, 0.0, 1.0);
+      vec2 simUvTex = simUv * vec2(223.0 / 224.0, 143.0 / 144.0) + vec2(0.5 / 224.0, 0.5 / 144.0);
+      vec4 sinfo = texture2D(uSim, simUvTex);
       float bedH = texture2D(uBed, simUv).r;
       float dep = sinfo.r;
-      float eta = bedH + dep;
-      float damp = smoothstep(0.0, 0.04, dep);
-      float wh = waveH(position.xz, uTime) * damp;
-      float dryDrop = 0.008 * (1.0 - smoothstep(0.0, 0.004, dep));
-      float surfY = eta + wh - dryDrop;
+      float shoreT = smoothstep(0.0, 0.006, dep);
+      // Waves fade out in thin water (< 3cm) so surface stays hydrostatic and never stripes the wet margin
+      float wh = waveH(position.xz, uTime) * smoothstep(0.012, 0.045, dep) * 0.7;
+      float surfY = bedH + dep + wh - 0.0028 * (1.0 - shoreT);
       transformed.y = mix(${(WATER_MIN).toFixed(3)}, surfY, aTop);
       vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
       vSideV = aSide;
@@ -1283,31 +1399,35 @@ waterMat.onBeforeCompile = (shader) => {
         vec2 e = vec2(0.08, 0.0);
         float hL = waveH(xz - e.xy, uTime), hR = waveH(xz + e.xy, uTime);
         float hD = waveH(xz - e.yx, uTime), hU = waveH(xz + e.yx, uTime);
-        float wx = (hR - hL) / 0.16, wz = (hU - hD) / 0.16;
-        // Fine capillary ripple octaves (directional sinusoids, smooth and grid-free)
-        wx += 0.016 * sin(xz.x * 14.0 + xz.y * 6.0 - uTime * 5.2) + 0.011 * sin(xz.x * 23.0 - xz.y * 17.0 + uTime * 6.4);
-        wz += 0.016 * cos(xz.x * 9.0 - xz.y * 13.0 - uTime * 4.8) + 0.011 * sin(xz.x * 19.0 + xz.y * 21.0 - uTime * 6.9);
+        float wx = (hR - hL) / 0.16 * 0.60, wz = (hU - hD) / 0.16 * 0.60;
+        // Capillary wavelets in well-separated directions with incommensurate frequencies (no corrugation stripes)
+        wx += 0.0045 * sin(dot(xz, vec2(11.3, 4.7)) - uTime * 5.1) + 0.0032 * sin(dot(xz, vec2(-6.2, 13.9)) + uTime * 6.3)
+            + 0.0024 * sin(dot(xz, vec2(17.1, -9.4)) - uTime * 7.4);
+        wz += 0.0045 * cos(dot(xz, vec2(5.3, -12.7)) - uTime * 4.7) + 0.0032 * sin(dot(xz, vec2(-14.1, -5.8)) + uTime * 6.9)
+            + 0.0024 * cos(dot(xz, vec2(-8.7, 16.3)) - uTime * 7.1);
         return normalize(vec3(-wx, 1.0, -wz));
       }`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-      vec3 siltShallow = vec3(0.040, 0.050, 0.032);
-      vec3 siltDeep = vec3(0.010, 0.024, 0.022);
+      vec3 siltShallow = vec3(0.036, 0.043, 0.028);
+      vec3 siltDeep = vec3(0.010, 0.021, 0.018);
       diffuseColor.rgb = mix(siltShallow, siltDeep, smoothstep(0.02, 0.38, vDepthV));`)
     .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
       roughnessFactor = 0.135;`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec3 nw = waterNormalW(vWorldPos.xz);
+      float nShallowAtten = mix(0.18, 1.0, smoothstep(0.004, 0.055, vDepthV));
+      vec3 nw = normalize(mix(vec3(0.0, 1.0, 0.0), waterNormalW(vWorldPos.xz), nShallowAtten));
       vec3 sideN = normalize(vec3(vNormal.x, 0.0, vNormal.z));
       // Convert explicit outward side normal to view space using world->view
       vec3 worldSideN = normalize((vec4(vNormal, 0.0) * viewMatrix).xyz);
       normal = normalize(mix(normalize((viewMatrix * vec4(nw, 0.0)).xyz), normal, vSideV));`)
     .replace('#include <opaque_fragment>', `
       vec3 Vw = normalize(cameraPosition - vWorldPos);
-      vec3 nwV = waterNormalW(vWorldPos.xz);
+      float vAtten = mix(0.18, 1.0, smoothstep(0.004, 0.055, vDepthV));
+      vec3 nwV = normalize(mix(vec3(0.0, 1.0, 0.0), waterNormalW(vWorldPos.xz), vAtten));
       // Side cross-section color: clean silty teal band
       float fres = 0.025 + 0.975 * pow(1.0 - max(dot(nwV, Vw), 0.0), 5.0);
       vec4 rclip = uReflMatrix * vec4(vWorldPos.x, uPlaneY, vWorldPos.z, 1.0);
-      vec2 ruv = rclip.xy / rclip.w + nwV.xz * 0.032;
+      vec2 ruv = rclip.xy / rclip.w + nwV.xz * mix(0.002, 0.014, smoothstep(0.0, 0.04, vDepthV));
       ruv = clamp(ruv, vec2(0.003), vec2(0.997));
       vec3 reflCol = texture2D(uRefl, ruv).rgb;
       // Deepen with water column absorption below reflection
@@ -1377,59 +1497,58 @@ let wormCastMatRef = null;
    Props: low woven bird hide, three leaning stakes, worm casts, marsh grass
    ========================================================================= */
 
-function makeWovenTextures() {
-  const S = 512;
+// Weathered vertical larch cladding textures (individual planks with gaps, grain and knots)
+function makeCladdingTextures() {
+  const S = 1024, cols = 10, colW = S / cols;
   const colC = document.createElement('canvas'); colC.width = colC.height = S;
   const bmpC = document.createElement('canvas'); bmpC.width = bmpC.height = S;
   const ctx = colC.getContext('2d'), btx = bmpC.getContext('2d');
-  ctx.fillStyle = '#3c2f20'; ctx.fillRect(0, 0, S, S);
-  btx.fillStyle = '#202020'; btx.fillRect(0, 0, S, S);
-  const wr = mulberry32(SEED + 501);
-  const rows = 26, rowH = S / rows;
-  const cols = 18, colW = S / cols;
-  // Vertical stakes first
+  ctx.fillStyle = '#1c1610'; ctx.fillRect(0, 0, S, S);
+  btx.fillStyle = '#282828'; btx.fillRect(0, 0, S, S);
+  const wr = mulberry32(SEED + 1501);
   for (let c = 0; c < cols; c++) {
-    const x = c * colW + colW * 0.5;
-    const g = ctx.createLinearGradient(x - colW * 0.26, 0, x + colW * 0.26, 0);
-    const tone = 62 + Math.floor(wr() * 22);
-    g.addColorStop(0, `rgb(${tone - 22},${tone - 30},${tone - 40})`);
-    g.addColorStop(0.5, `rgb(${tone + 18},${tone + 2},${tone - 18})`);
-    g.addColorStop(1, `rgb(${tone - 24},${tone - 32},${tone - 42})`);
-    ctx.fillStyle = g; ctx.fillRect(x - colW * 0.25, 0, colW * 0.5, S);
-    btx.fillStyle = '#555555'; btx.fillRect(x - colW * 0.24, 0, colW * 0.48, S);
-  }
-  // Horizontal withies weaving over/under stakes
-  for (let r = 0; r < rows; r++) {
-    const y = r * rowH + rowH * 0.5;
-    const base = 96 + wr() * 34, warm = wr() * 14;
-    for (let c = -1; c <= cols; c++) {
-      const over = (r + c) % 2 === 0;
-      const xStart = c * colW - (over ? colW * 0.08 : colW * 0.5);
-      const xEnd = c * colW + (over ? colW * 1.08 : colW * 0.5);
-      const thick = over ? rowH * 0.88 : rowH * 0.64;
-      const g = ctx.createLinearGradient(0, y - thick * 0.5, 0, y + thick * 0.5);
-      g.addColorStop(0, `rgb(${base - 30 + warm},${base - 40},${base - 62})`);
-      g.addColorStop(0.42, `rgb(${base + 20 + warm},${base + 2},${base - 28})`);
-      g.addColorStop(1, `rgb(${base - 38 + warm},${base - 46},${base - 66})`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.roundRect(xStart, y - thick * 0.5, xEnd - xStart, thick, thick * 0.35);
-      ctx.fill();
-      const bg = btx.createLinearGradient(0, y - thick * 0.5, 0, y + thick * 0.5);
-      const v = over ? 225 : 145;
-      bg.addColorStop(0, `rgb(${v - 70},${v - 70},${v - 70})`);
-      bg.addColorStop(0.45, `rgb(${v},${v},${v})`);
-      bg.addColorStop(1, `rgb(${v - 70},${v - 70},${v - 70})`);
-      btx.fillStyle = bg;
-      btx.beginPath(); btx.roundRect(xStart, y - thick * 0.5, xEnd - xStart, thick, thick * 0.35); btx.fill();
-      // Fine bark striations
-      ctx.strokeStyle = 'rgba(40,28,16,0.22)';
-      ctx.lineWidth = 1;
-      for (let s = 0; s < 3; s++) {
-        const yy = y - thick * 0.25 + s * thick * 0.25 + (wr() - 0.5) * 2;
-        ctx.beginPath(); ctx.moveTo(xStart + 2, yy); ctx.lineTo(xEnd - 2, yy); ctx.stroke();
-      }
+    const x0 = c * colW + 2.5, w = colW - 5;
+    const baseR = 112 + wr() * 30, baseG = 99 + wr() * 26, baseB = 79 + wr() * 22;
+    ctx.fillStyle = `rgb(${baseR | 0},${baseG | 0},${baseB | 0})`;
+    ctx.fillRect(x0, 0, w, S);
+    btx.fillStyle = 'rgb(185,185,185)'; btx.fillRect(x0, 0, w, S);
+    // Soft plank edge shading & bevel highlight
+    const eg = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+    eg.addColorStop(0, 'rgba(20,14,8,0.45)'); eg.addColorStop(0.08, 'rgba(0,0,0,0)');
+    eg.addColorStop(0.92, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(20,14,8,0.45)');
+    ctx.fillStyle = eg; ctx.fillRect(x0, 0, w, S);
+    const bg = btx.createLinearGradient(x0, 0, x0 + w, 0);
+    bg.addColorStop(0, '#505050'); bg.addColorStop(0.12, '#c8c8c8');
+    bg.addColorStop(0.88, '#c8c8c8'); bg.addColorStop(1, '#505050');
+    btx.fillStyle = bg; btx.fillRect(x0, 0, w, S);
+    // Fine vertical wood grain fibres
+    for (let k = 0; k < 95; k++) {
+      const gx = x0 + wr() * w, gw = 0.7 + wr() * 1.8;
+      const dark = wr() < 0.58;
+      ctx.strokeStyle = dark ? `rgba(52,42,28,${0.08 + wr() * 0.18})` : `rgba(198,186,158,${0.07 + wr() * 0.14})`;
+      ctx.lineWidth = gw;
+      btx.strokeStyle = dark ? 'rgba(110,110,110,0.25)' : 'rgba(225,225,225,0.2)';
+      btx.lineWidth = gw;
+      ctx.beginPath(); btx.beginPath();
+      ctx.moveTo(gx, -10); btx.moveTo(gx, -10);
+      const bend = (wr() - 0.5) * 7;
+      ctx.bezierCurveTo(gx + bend, S * 0.33, gx - bend, S * 0.66, gx + (wr() - 0.5) * 3, S + 10);
+      btx.bezierCurveTo(gx + bend, S * 0.33, gx - bend, S * 0.66, gx, S + 10);
+      ctx.stroke(); btx.stroke();
     }
+    // Knots (kept clear of tile edges)
+    const nk = 1 + Math.floor(wr() * 2);
+    for (let k = 0; k < nk; k++) {
+      const kx = x0 + w * (0.25 + wr() * 0.5), ky = S * (0.12 + wr() * 0.76), kr = 3.5 + wr() * 4.5;
+      ctx.fillStyle = 'rgba(52,38,24,0.55)';
+      ctx.beginPath(); ctx.ellipse(kx, ky, kr, kr * 1.7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(32,22,13,0.7)';
+      ctx.beginPath(); ctx.ellipse(kx, ky, kr * 0.48, kr * 0.85, 0, 0, Math.PI * 2); ctx.fill();
+      btx.fillStyle = 'rgba(80,80,80,0.7)';
+      btx.beginPath(); btx.ellipse(kx, ky, kr, kr * 1.7, 0, 0, Math.PI * 2); btx.fill();
+    }
+    // Weathered silver-grey wash variation
+    if (wr() < 0.55) { ctx.fillStyle = `rgba(150,150,146,${0.08 + wr() * 0.12})`; ctx.fillRect(x0, 0, w, S); }
   }
   const map = new THREE.CanvasTexture(colC);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -1439,107 +1558,346 @@ function makeWovenTextures() {
   bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
   return { map, bump };
 }
-const woven = makeWovenTextures();
-const wovenWallMat = new THREE.MeshStandardMaterial({
-  map: woven.map, bumpMap: woven.bump, bumpScale: 1.6, roughness: 0.86, metalness: 0, side: THREE.DoubleSide
-});
-const wovenRoofMat = new THREE.MeshStandardMaterial({
-  map: woven.map, bumpMap: woven.bump, bumpScale: 1.8, roughness: 0.9, metalness: 0, side: THREE.DoubleSide,
-  color: 0xcfc4b0
-});
-const darkSlotMat = new THREE.MeshStandardMaterial({ color: 0x121514, roughness: 0.95, side: THREE.DoubleSide });
-const timberMat = new THREE.MeshStandardMaterial({ color: 0x4b3b29, roughness: 0.85, side: THREE.DoubleSide });
 
-function makeClosedArcBox(rIn, rOut, y0, y1, a0, a1, segs) {
-  // Closed annular sector with outward normals (local +Z is angle 0)
-  const pos = [], idx = [];
-  for (let i = 0; i <= segs; i++) {
-    const a = lerp(a0, a1, i / segs), s = Math.sin(a), c = Math.cos(a);
-    pos.push(s * rIn, y0, c * rIn, s * rOut, y0, c * rOut, s * rIn, y1, c * rIn, s * rOut, y1, c * rOut);
+// Layered reed-thatch textures: courses run horizontally along eaves, straw fibres run down slope
+function makeThatchTextures() {
+  const S = 1024, courses = 7, rowH = S / courses;
+  const colC = document.createElement('canvas'); colC.width = colC.height = S;
+  const bmpC = document.createElement('canvas'); bmpC.width = bmpC.height = S;
+  const ctx = colC.getContext('2d'), btx = bmpC.getContext('2d');
+  ctx.fillStyle = '#8c7d61'; ctx.fillRect(0, 0, S, S);
+  btx.fillStyle = '#8c8c8c'; btx.fillRect(0, 0, S, S);
+  const wr = mulberry32(SEED + 2602);
+  const palette = ['#a79774', '#b7a682', '#968662', '#857654', '#c0b08a', '#76694e', '#9e8e6c'];
+  for (let r = -1; r <= courses; r++) {
+    const yBase = r * rowH;
+    // Straw fibres extending downward over the course below
+    for (let i = 0; i < 520; i++) {
+      const x = wr() * S, len = rowH * (0.85 + wr() * 0.65), drift = (wr() - 0.5) * 14;
+      ctx.strokeStyle = palette[Math.floor(wr() * palette.length)];
+      ctx.globalAlpha = 0.35 + wr() * 0.55;
+      ctx.lineWidth = 1.2 + wr() * 2.4;
+      ctx.beginPath(); ctx.moveTo(x, yBase); ctx.lineTo(x + drift, yBase + len); ctx.stroke();
+      btx.strokeStyle = wr() < 0.5 ? 'rgba(215,215,215,0.5)' : 'rgba(80,80,80,0.45)';
+      btx.globalAlpha = 0.5; btx.lineWidth = ctx.lineWidth;
+      btx.beginPath(); btx.moveTo(x, yBase); btx.lineTo(x + drift, yBase + len); btx.stroke();
+    }
+    ctx.globalAlpha = 1; btx.globalAlpha = 1;
+    // Ragged course lip & deep shadow line UNDER the overhanging course edge (v increases upward in shader UV, canvas y down)
+    const yLip = yBase + rowH;
+    for (let i = 0; i < 220; i++) {
+      const x = wr() * S, tip = yLip + (wr() - 0.35) * 16;
+      ctx.strokeStyle = palette[Math.floor(wr() * palette.length)];
+      ctx.globalAlpha = 0.85; ctx.lineWidth = 1.6 + wr() * 2.0;
+      ctx.beginPath(); ctx.moveTo(x, yLip - rowH * 0.35); ctx.lineTo(x + (wr() - 0.5) * 5, tip); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    const sg = ctx.createLinearGradient(0, yLip - 3, 0, yLip + rowH * 0.24);
+    sg.addColorStop(0, 'rgba(34,28,18,0.78)'); sg.addColorStop(0.35, 'rgba(44,36,24,0.38)'); sg.addColorStop(1, 'rgba(44,36,24,0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, yLip - 3, S, rowH * 0.25 + 4);
+    const bsg = btx.createLinearGradient(0, yLip - 4, 0, yLip + rowH * 0.18);
+    bsg.addColorStop(0, 'rgba(40,40,40,0.9)'); bsg.addColorStop(1, 'rgba(140,140,140,0)');
+    btx.fillStyle = bsg; btx.fillRect(0, yLip - 4, S, rowH * 0.19 + 5);
   }
-  for (let i = 0; i < segs; i++) {
-    const b = i * 4, n = b + 4;
-    // outer face (rOut), inner face (rIn), top, bottom
-    idx.push(b + 1, n + 1, b + 3, b + 3, n + 1, n + 3);
-    idx.push(b, b + 2, n, b + 2, n + 2, n);
-    idx.push(b + 2, b + 3, n + 2, b + 3, n + 3, n + 2);
-    idx.push(b, n, b + 1, b + 1, n, n + 1);
-  }
-  const last = segs * 4;
-  idx.push(0, 1, 2, 1, 3, 2);
-  idx.push(last, last + 2, last + 1, last + 1, last + 2, last + 3);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  const map = new THREE.CanvasTexture(colC);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const bump = new THREE.CanvasTexture(bmpC);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  return { map, bump };
 }
 
-// Low woven bird hide on saltmarsh hummock
+function makeBeamGrainTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+  const ctx = c.getContext('2d'), b = document.createElement('canvas'); b.width = 256; b.height = 512;
+  const btx = b.getContext('2d');
+  ctx.fillStyle = '#7c6b55'; ctx.fillRect(0, 0, 256, 512);
+  btx.fillStyle = '#909090'; btx.fillRect(0, 0, 256, 512);
+  const wr = mulberry32(SEED + 3103);
+  for (let i = 0; i < 260; i++) {
+    const x = wr() * 256, w = 0.8 + wr() * 2.5, y = wr() * 512, h = 120 + wr() * 380;
+    ctx.fillStyle = wr() < 0.6 ? `rgba(48,36,24,${0.1 + wr() * 0.22})` : `rgba(175,160,135,${0.08 + wr() * 0.16})`;
+    ctx.fillRect(x, y, w, h);
+    btx.fillStyle = `rgba(${wr() < 0.5 ? '60,60,60' : '200,200,200'},0.2)`; btx.fillRect(x, y, w, h);
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  const bump = new THREE.CanvasTexture(b); bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  return { map, bump };
+}
+
+// Keep material names referenced by reflection clipping in part5 (now timber, thatch, beam, interior)
+const cladTex = makeCladdingTextures();
+const thatchTex = makeThatchTextures();
+const beamTex = makeBeamGrainTexture();
+const wovenWallMat = new THREE.MeshStandardMaterial({
+  map: cladTex.map, bumpMap: cladTex.bump, bumpScale: 0.9, roughness: 0.84, metalness: 0,
+  vertexColors: true, color: 0xe0d4c2, side: THREE.DoubleSide
+});
+const wovenRoofMat = new THREE.MeshStandardMaterial({
+  map: thatchTex.map, bumpMap: thatchTex.bump, bumpScale: 1.6, color: 0xcbbda3, roughness: 0.92, metalness: 0, side: THREE.DoubleSide
+});
+const thatchRollMat = new THREE.MeshStandardMaterial({
+  map: beamTex.map, bumpMap: beamTex.bump, bumpScale: 0.8, color: 0xd8c59c, roughness: 0.94, metalness: 0, side: THREE.DoubleSide
+});
+const darkSlotMat = new THREE.MeshStandardMaterial({ color: 0x16120d, roughness: 0.96, side: THREE.DoubleSide });
+const timberMat = new THREE.MeshStandardMaterial({
+  map: beamTex.map, bumpMap: beamTex.bump, bumpScale: 0.45, color: 0xbba98e, roughness: 0.86, side: THREE.DoubleSide
+});
+
+// Static box batcher: merges hundreds of individual boards into ONE draw call per material
+class BoxBatcher {
+  constructor() { this.pos = []; this.nor = []; this.uv = []; this.col = []; }
+  add(sx, sy, sz, x, y, z, parentMat = null, uvOpt = null, tint = 1) {
+    const g = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      const f = Math.floor(i / 4), u = uv.getX(i), v = uv.getY(i);
+      if (uvOpt) {
+        if (f === 2 || f === 3) uv.setXY(i, uvOpt.u0 + (0.3 + u * 0.4) * uvOpt.uSpan, uvOpt.v0 + v * 0.08 * uvOpt.vSpan);
+        else uv.setXY(i, uvOpt.u0 + u * uvOpt.uSpan, uvOpt.v0 + v * uvOpt.vSpan);
+      }
+    }
+    const m = new THREE.Matrix4().makeTranslation(x, y, z);
+    if (parentMat) m.premultiply(parentMat);
+    g.applyMatrix4(m);
+    const p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array;
+    for (let i = 0; i < p.length; i++) this.pos.push(p[i]);
+    for (let i = 0; i < n.length; i++) this.nor.push(n[i]);
+    for (let i = 0; i < u.length; i++) this.uv.push(u[i]);
+    for (let i = 0; i < p.length / 3; i++) this.col.push(tint, tint, tint * 0.98);
+    g.dispose();
+  }
+  build(mat, shadows = true) {
+    if (this.pos.length === 0) return null;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = shadows; mesh.receiveShadow = true;
+    return mesh;
+  }
+}
+
+// Timber-clad bird hide: real openings with deep reveals, dark interior recess, hipped layered thatch roof,
+// ledged plank door on back, and grounded duckboard walkway.
 {
   const g = new THREE.Group();
-  let gMin = 1e9;
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const lx = Math.cos(a) * 1.90, lz = Math.sin(a) * 1.02;
-    const wx = HIDE_POS.x + lx * Math.cos(HIDE_POS.yaw) + lz * Math.sin(HIDE_POS.yaw);
-    const wz = HIDE_POS.z - lx * Math.sin(HIDE_POS.yaw) + lz * Math.cos(HIDE_POS.yaw);
-    gMin = Math.min(gMin, terrainHeight(wx, wz));
+  const W = 1.80, D = 1.25, wallBottom = 0.12, wallTop = 1.32;
+  let groundMin = 1e9;
+  for (let ix = -4; ix <= 4; ix++) {
+    for (let iz = -3; iz <= 3; iz++) {
+      const lx = (ix / 4) * (W + 0.2), lz = (iz / 3) * (D + 0.2);
+      const wx = HIDE_POS.x + lx * Math.cos(HIDE_POS.yaw) + lz * Math.sin(HIDE_POS.yaw);
+      const wz = HIDE_POS.z - lx * Math.sin(HIDE_POS.yaw) + lz * Math.cos(HIDE_POS.yaw);
+      groundMin = Math.min(groundMin, terrainHeight(wx, wz));
+    }
   }
-  const baseBottom = gMin - 0.14, wallH = 0.98;
+  const baseBottom = groundMin - 0.07;
   g.position.set(HIDE_POS.x, baseBottom, HIDE_POS.z);
   g.rotation.y = HIDE_POS.yaw;
-
-  // Elliptical woven wall drum (closed top and bottom)
-  const wallGeo = new THREE.CylinderGeometry(1, 1, wallH, 64, 4, false);
-  const wall = new THREE.Mesh(wallGeo, wovenWallMat);
-  wall.scale.set(1.90, 1, 1.02);
-  wall.position.y = wallH * 0.5;
-  wall.castShadow = wall.receiveShadow = true;
-  g.add(wall);
-
-  // Roof: closed lathe shell sitting cleanly on wall top plane
-  const H = wallH - 0.01;
-  const prof = [
-    new THREE.Vector2(0.0, H + 0.46), new THREE.Vector2(0.28, H + 0.43),
-    new THREE.Vector2(0.62, H + 0.32), new THREE.Vector2(0.90, H + 0.14),
-    new THREE.Vector2(1.045, H + 0.012), new THREE.Vector2(1.045, H - 0.05),
-    new THREE.Vector2(0.94, H - 0.05), new THREE.Vector2(0.0, H - 0.05)
-  ];
-  const roofGeo = new THREE.LatheGeometry(prof, 64);
-  const roof = new THREE.Mesh(roofGeo, wovenRoofMat);
-  roof.scale.set(1.90, 1, 1.02);
-  roof.castShadow = roof.receiveShadow = true;
-  g.add(roof);
-
-  // Recessed viewing slot facing +Z (toward mudflats & neck), with overhanging lintel
-  const slot = new THREE.Mesh(makeClosedArcBox(0.965, 1.015, wallH * 0.69, wallH * 0.81, -0.58, 0.58, 24), darkSlotMat);
-  slot.scale.set(1.90, 1, 1.02);
-  g.add(slot);
-  const lintel = new THREE.Mesh(makeClosedArcBox(0.985, 1.065, wallH * 0.80, wallH * 0.855, -0.62, 0.62, 24), wovenRoofMat);
-  lintel.scale.set(1.90, 1, 1.02);
-  lintel.castShadow = lintel.receiveShadow = true;
-  g.add(lintel);
-  const sillBar = new THREE.Mesh(makeClosedArcBox(0.985, 1.045, wallH * 0.655, wallH * 0.70, -0.60, 0.60, 24), timberMat);
-  sillBar.scale.set(1.90, 1, 1.02);
-  sillBar.castShadow = true;
-  g.add(sillBar);
-
-  // Back entrance door panel & frame (anchored on -Z wall)
-  const door = new THREE.Mesh(makeClosedArcBox(0.985, 1.035, 0.02, wallH * 0.86, Math.PI - 0.22, Math.PI + 0.22, 12), wovenRoofMat);
-  door.scale.set(1.90, 1, 1.02);
-  door.castShadow = true;
-  g.add(door);
-
-  // Supporting withies posts around perimeter, embedded into ground and touching roof
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.038, wallH + 0.10, 8), timberMat);
-    post.position.set(Math.cos(a) * 1.89, (wallH + 0.10) * 0.5 - 0.08, Math.sin(a) * 1.01);
-    post.castShadow = true;
-    g.add(post);
-  }
   scene.add(g);
+
+  const cladB = new BoxBatcher(), timB = new BoxBatcher(), darkB = new BoxBatcher();
+  const wr = mulberry32(SEED + 4404);
+  const wallM = (x, z, yaw) => new THREE.Matrix4().compose(
+    new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), new THREE.Vector3(1, 1, 1)
+  );
+  let plankCounter = 0;
+
+  function plankFill(bm, x0, x1, y0, y1, tintMul = 1) {
+    if (y1 - y0 < 0.02 || x1 - x0 < 0.02) return;
+    const pw0 = 0.132, gap = 0.007;
+    let x = x0, guard = 0;
+    while (x < x1 - 0.018 && guard++ < 60) {
+      const w = Math.min(pw0, x1 - x) - gap;
+      if (w < 0.025) break;
+      const isLast = (x + pw0 >= x1 - 0.02);
+      const realW = isLast ? (x1 - x - gap) : w;
+      const cx = x + realW * 0.5, cy = (y0 + y1) * 0.5;
+      const col = (plankCounter++ % 10) / 10;
+      const zJit = (wr() - 0.5) * 0.004;
+      cladB.add(realW, y1 - y0, 0.044, cx, cy, zJit, bm, { u0: col + 0.003, uSpan: 0.094, v0: 0.02, vSpan: 0.96 }, (0.86 + wr() * 0.26) * tintMul);
+      x += pw0;
+    }
+  }
+
+  function buildWall(L, bm, cfg) {
+    const wallBot = wallBottom, wallTopV = wallTop;
+    if (cfg.type === 'door') {
+      const dh = 0.34, dy1 = 1.14;
+      plankFill(bm, -L / 2, -dh, wallBot, wallTopV);
+      plankFill(bm, dh, L / 2, wallBot, wallTopV);
+      plankFill(bm, -dh, dh, dy1, wallTopV);
+      // Door jambs & head lintel (solid timber frame overlapping wall boards)
+      timB.add(0.075, dy1 - wallBot + 0.02, 0.10, -dh - 0.015, (wallBot + dy1) * 0.5, 0.005, bm);
+      timB.add(0.075, dy1 - wallBot + 0.02, 0.10, dh + 0.015, (wallBot + dy1) * 0.5, 0.005, bm);
+      timB.add(2 * dh + 0.20, 0.09, 0.12, 0, dy1 + 0.045, 0.012, bm);
+      // Recessed ledged plank door leaf (5 vertical boards with real 5mm gaps, set back 4cm into reveal)
+      const dw = (2 * dh - 0.03) / 5;
+      for (let k = 0; k < 5; k++) {
+        const px = -dh + 0.015 + dw * (k + 0.5);
+        const col = ((k * 2 + 3) % 10) / 10;
+        cladB.add(dw - 0.005, dy1 - wallBot - 0.03, 0.032, px, (wallBot + dy1) * 0.5 - 0.005, -0.036, bm,
+          { u0: col + 0.003, uSpan: 0.094, v0: 0.05, vSpan: 0.9 }, 0.72 + k * 0.025);
+      }
+      // Horizontal ledge battens on outer door face
+      timB.add(0.55, 0.075, 0.024, 0, wallBot + 0.22, -0.008, bm);
+      timB.add(0.55, 0.075, 0.024, 0, dy1 - 0.18, -0.008, bm);
+      // Iron handle backplate & ring attached to door face
+      darkB.add(0.05, 0.065, 0.014, dh - 0.15, 0.64, 0.002, bm);
+      const ringGeo = new THREE.TorusGeometry(0.026, 0.006, 8, 18);
+      ringGeo.translate(dh - 0.15, 0.64 - 0.026, 0.018);
+      // transform ring from wall local into hide local
+      ringGeo.applyMatrix4(bm);
+      const ring = new THREE.Mesh(ringGeo, darkSlotMat); ring.castShadow = true; g.add(ring);
+      // Timber threshold step grounded into bank
+      timB.add(0.90, 0.30, 0.32, 0, wallBot - 0.14, 0.19, bm);
+      return;
+    }
+    // Viewing slot wall: solid apron below, fascia above, piers and mullions dividing bays
+    const sy0 = cfg.y0 || 0.84, sy1 = cfg.y1 || 1.07, sh = cfg.half;
+    plankFill(bm, -L / 2, L / 2, wallBot, sy0);
+    plankFill(bm, -L / 2, L / 2, sy1, wallTopV);
+    plankFill(bm, -L / 2, -sh, sy0, sy1);
+    plankFill(bm, sh, L / 2, sy0, sy1);
+    // Sill shelf & lintel beam (overlap apron/fascia, project outward slightly - never coplanar)
+    timB.add(2 * sh + 0.16, 0.065, 0.15, 0, sy0 - 0.032, 0.032, bm);
+    timB.add(2 * sh + 0.16, 0.085, 0.12, 0, sy1 + 0.042, 0.02, bm);
+    // Slim timber mullions dividing the viewing slot into bays
+    const bays = cfg.bays || 1;
+    for (let k = 1; k < bays; k++) {
+      const mx = -sh + (2 * sh * k) / bays;
+      timB.add(0.048, sy1 - sy0 + 0.03, 0.062, mx, (sy0 + sy1) * 0.5, 0.006, bm);
+    }
+  }
+
+  const mFront = wallM(0, D, 0), mBack = wallM(0, -D, Math.PI);
+  const mRight = wallM(W, 0, Math.PI / 2), mLeft = wallM(-W, 0, -Math.PI / 2);
+  buildWall(2 * W, mFront, { type: 'slot', half: 1.52, bays: 4 });
+  buildWall(2 * W, mBack, { type: 'door' });
+  buildWall(2 * D, mRight, { type: 'slot', half: 0.94, bays: 3, y0: 0.84, y1: 1.07 });
+  buildWall(2 * D, mLeft, { type: 'slot', half: 0.44, bays: 1, y0: 0.88, y1: 1.10 });
+
+  // Closed dark interior volume strictly inside walls (visible only as deep shadow through slots)
+  darkB.add(2 * W - 0.13, wallTop - wallBottom - 0.04, 2 * D - 0.13, 0, (wallTop + wallBottom) * 0.5, 0, null);
+
+  // Corner posts, sole rails & top wall plates (anchored into ground, touching roof soffit)
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      timB.add(0.125, wallTop + 0.08, 0.125, sx * (W + 0.012), (wallTop - 0.08) * 0.5, sz * (D + 0.012), null);
+    }
+  }
+  for (const sz of [-1, 1]) {
+    timB.add(2 * W + 0.10, 0.10, 0.085, 0, wallTop - 0.045, sz * (D + 0.018), null);   // top plate
+    timB.add(2 * W + 0.06, 0.16, 0.09, 0, 0.05, sz * (D + 0.012), null);               // sill bearer into ground
+  }
+  for (const sx of [-1, 1]) {
+    timB.add(0.085, 0.10, 2 * D + 0.06, sx * (W + 0.018), wallTop - 0.045, 0, null);
+    timB.add(0.09, 0.16, 2 * D + 0.04, sx * (W + 0.012), 0.05, 0, null);
+  }
+
+  // Hipped thatch roof as ONE closed watertight solid with thick thatch eave fascia and closed soffit
+  const ER_X = W + 0.42, ER_Z = D + 0.42;
+  const Y_EB = 1.27, Y_ET = 1.40, Y_RIDGE = 2.12, RH = 0.62;
+  const rPos = [], rUv = [], rIdx = [];
+  function pushV(x, y, z, u, v) { rPos.push(x, y, z); rUv.push(u, v); return rPos.length / 3 - 1; }
+  // Build faces with explicit per-face vertices (flat hip normals after orientClosedMesh parity check)
+  const faces = [
+    [[-ER_X, Y_ET, ER_Z], [ER_X, Y_ET, ER_Z], [RH, Y_RIDGE, 0], [-RH, Y_RIDGE, 0]],       // front slope (+Z)
+    [[ER_X, Y_ET, -ER_Z], [-ER_X, Y_ET, -ER_Z], [-RH, Y_RIDGE, 0], [RH, Y_RIDGE, 0]],      // back slope (-Z)
+    [[-ER_X, Y_ET, -ER_Z], [-ER_X, Y_ET, ER_Z], [-RH, Y_RIDGE, 0]],                        // left hip (-X)
+    [[ER_X, Y_ET, ER_Z], [ER_X, Y_ET, -ER_Z], [RH, Y_RIDGE, 0]]                            // right hip (+X)
+  ];
+  for (let fi = 0; fi < faces.length; fi++) {
+    const f = faces[fi], base = rPos.length / 3;
+    for (const p of f) {
+      const v = clamp((p[1] - Y_ET) / (Y_RIDGE - Y_ET), 0, 1);
+      const horiz = (fi < 2) ? p[0] : p[2];
+      pushV(p[0], p[1], p[2], horiz * 0.62, v);
+    }
+    if (f.length === 4) rIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    else rIdx.push(base, base + 1, base + 2);
+  }
+  // Perimeter thick eave fascia (vertical band from Y_EB to Y_ET) and bottom soffit quad
+  const perim = [[-ER_X, -ER_Z], [ER_X, -ER_Z], [ER_X, ER_Z], [-ER_X, ER_Z]];
+  for (let k = 0; k < 4; k++) {
+    const a = perim[k], b = perim[(k + 1) % 4], base = rPos.length / 3;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    pushV(a[0], Y_EB, a[1], 0, 0.42); pushV(b[0], Y_EB, b[1], len * 0.62, 0.42);
+    pushV(b[0], Y_ET, b[1], len * 0.62, 0.47); pushV(a[0], Y_ET, a[1], 0, 0.47);
+    rIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  {
+    const base = rPos.length / 3;
+    pushV(-ER_X, Y_EB, -ER_Z, 0, 0); pushV(-ER_X, Y_EB, ER_Z, 0, 1);
+    pushV(ER_X, Y_EB, ER_Z, 1, 1); pushV(ER_X, Y_EB, -ER_Z, 1, 0);
+    rIdx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const roofGeo = new THREE.BufferGeometry();
+  roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+  roofGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUv, 2));
+  roofGeo.setIndex(rIdx);
+  orientClosedMesh(roofGeo);
+  const roofMesh = new THREE.Mesh(roofGeo, wovenRoofMat);
+  roofMesh.castShadow = roofMesh.receiveShadow = true;
+  g.add(roofMesh);
+
+  // Rolled thatch ridge cap & 4 hip rolls anchored along the roof ridges (embedded into thatch)
+  const ridgeLen = 2 * RH + 0.16;
+  const ridgeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, ridgeLen, 20, 1), thatchRollMat);
+  ridgeCap.rotation.z = Math.PI / 2;
+  ridgeCap.scale.set(0.85, 1, 1); // local X (becomes world Y after rotZ) slightly oval, local Y length unchanged
+  ridgeCap.position.set(0, Y_RIDGE + 0.01, 0);
+  ridgeCap.castShadow = ridgeCap.receiveShadow = true;
+  g.add(ridgeCap);
+
+  const hipPts = [
+    [[-ER_X + 0.04, Y_ET + 0.015, -ER_Z + 0.04], [-RH, Y_RIDGE, 0]],
+    [[-ER_X + 0.04, Y_ET + 0.015, ER_Z - 0.04], [-RH, Y_RIDGE, 0]],
+    [[ER_X - 0.04, Y_ET + 0.015, -ER_Z + 0.04], [RH, Y_RIDGE, 0]],
+    [[ER_X - 0.04, Y_ET + 0.015, ER_Z - 0.04], [RH, Y_RIDGE, 0]]
+  ];
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  for (const [a, b] of hipPts) {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), dir = vb.clone().sub(va);
+    const L = dir.length();
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.082, L + 0.06, 12), thatchRollMat);
+    roll.position.copy(va).add(vb).multiplyScalar(0.5);
+    roll.quaternion.setFromUnitVectors(upAxis, dir.normalize());
+    roll.castShadow = roll.receiveShadow = true;
+    g.add(roll);
+  }
+  // Twine spar bands around ridge cap
+  for (let k = -2; k <= 2; k++) {
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.014, 16), timberMat);
+    band.rotation.z = Math.PI / 2;
+    band.scale.set(0.86, 1, 1);
+    band.position.set(k * (2 * RH / 5), Y_RIDGE + 0.01, 0);
+    g.add(band);
+  }
+
+  // Grounded duckboard walkway outside back door (every plank supported on bearers touching mud)
+  for (let k = 0; k < 13; k++) {
+    const lz = -(D + 0.12 + k * 0.112);
+    const wx = HIDE_POS.x + lz * Math.sin(HIDE_POS.yaw), wz = HIDE_POS.z + lz * Math.cos(HIDE_POS.yaw);
+    const gyLocal = terrainHeight(wx, wz) - baseBottom;
+    timB.add(0.60, 0.026, 0.086, 0, gyLocal + 0.072, lz, null, null, 0.92 + wr() * 0.14);
+    for (const sx of [-0.22, 0.22]) {
+      const wxs = wx + sx * Math.cos(HIDE_POS.yaw), wzs = wz - sx * Math.sin(HIDE_POS.yaw);
+      const sGround = terrainHeight(wxs, wzs) - baseBottom;
+      const topY = gyLocal + 0.060, botY = sGround - 0.05;
+      if (topY > botY + 0.01) timB.add(0.055, topY - botY, 0.08, sx, (topY + botY) * 0.5, lz, null);
+    }
+  }
+
+  const cladMesh = cladB.build(wovenWallMat); if (cladMesh) g.add(cladMesh);
+  const timMesh = timB.build(timberMat); if (timMesh) g.add(timMesh);
+  const darkMesh = darkB.build(darkSlotMat); if (darkMesh) g.add(darkMesh);
 }
 
 // Bark texture for stakes
@@ -1640,7 +1998,7 @@ function makeWormCastGeometry() {
 }
 {
   const castGeo = makeWormCastGeometry();
-  wormCastMatRef = new THREE.MeshStandardMaterial({ color: 0x352b20, roughness: 0.26, metalness: 0, vertexColors: true });
+  wormCastMatRef = new THREE.MeshStandardMaterial({ color: 0x4f4333, roughness: 0.32, metalness: 0, vertexColors: true });
   const placements = [];
   const cr = mulberry32(SEED + 404);
   for (let gx = -12.6; gx <= 12.6; gx += 0.23) {
@@ -1650,11 +2008,12 @@ function makeWormCastGeometry() {
       const h = terrainHeight(x, z);
       if (h < 0.075 || h > 0.20) continue;
       if (grassAmountAt(x, z, h) > 0.08) continue;
-      if (Math.hypot(x - HIDE_POS.x, z - HIDE_POS.z) < 2.6) continue;
+      const hlw = hideLocalXZ(x, z);
+      if (Math.abs(hlw[0]) < 2.15 && Math.abs(hlw[1]) < 1.62) continue;
       if (creekDist(x, z) < 0.55) continue;
       const patch = fbm2(x * 0.65 + 20, z * 0.65 - 14, 3);
       if (patch < 0.46 || cr() > smoothstep(0.46, 0.68, patch) * 0.75) continue;
-      placements.push({ x, z, h, s: 1.25 + cr() * 0.55, rot: cr() * Math.PI * 2 });
+      placements.push({ x, z, h, s: 1.05 + cr() * 0.45, rot: cr() * Math.PI * 2 });
     }
   }
   const inst = new THREE.InstancedMesh(castGeo, wormCastMatRef, placements.length);
@@ -1786,7 +2145,8 @@ function applyGrassWind(mat) {
     const dx = px - HIDE_POS.x, dz = pz - HIDE_POS.z;
     const lx = dx * Math.cos(HIDE_POS.yaw) - dz * Math.sin(HIDE_POS.yaw);
     const lz = dx * Math.sin(HIDE_POS.yaw) + dz * Math.cos(HIDE_POS.yaw);
-    if ((lx / 1.76) ** 2 + (lz / 1.12) ** 2 < 1.05) continue;
+    if (Math.abs(lx) < 1.98 && Math.abs(lz) < 1.44) continue;
+    if (Math.abs(lx) < 0.36 && lz < -1.2 && lz > -2.85) continue;
     const h = terrainHeight(px, pz), g = grassAmountAt(px, pz, h);
     if (g < 0.2 || gr() > g) continue;
     spots.push({ x: px, z: pz, h, s: 0.7 + gr() * 0.55 });
@@ -2098,7 +2458,7 @@ function groundBedAt(x, z) {
   return (simBed[i00] * (1 - tx) + simBed[i00 + 1] * tx) * (1 - tz) +
          (simBed[i00 + SNX] * (1 - tx) + simBed[i00 + SNX + 1] * tx) * tz;
 }
-const N_BIRDS = 2000, N_INIT_GROUND = 150;
+const N_BIRDS = 1333, N_INIT_GROUND = 100; // 2/3 of original flock (2000 -> 1333)
 const bMudH = new Float32Array(N_BIRDS);
 const bPx = new Float32Array(N_BIRDS), bPy = new Float32Array(N_BIRDS), bPz = new Float32Array(N_BIRDS);
 const bOx = new Float32Array(N_BIRDS), bOy = new Float32Array(N_BIRDS), bOz = new Float32Array(N_BIRDS);
@@ -2245,11 +2605,13 @@ function gatherNeighbors(i, radius, maxN) {
       const side = (i % 2 === 0) ? -1 : 1;
       let x = 0, z = 0, h = 0, found = false;
       for (let t = 0; t < 800 && !found; t++) {
-        x = side * (2.8 + fr() * 7.5);
-        z = (fr() - 0.5) * 9.0;
+        x = side * (3.0 + fr() * 8.0);
+        z = (fr() - 0.5) * 9.6;
         h = terrainHeight(x, z);
         const cd = creekDist(x, z);
-        if (h > 0.043 && h < 0.105 && cd > 0.48 && cd < 3.2 && grassAmountAt(x, z, h) < 0.1) found = true;
+        const hl = hideLocalXZ(x, z);
+        const clearHide = Math.abs(hl[0]) > 2.25 || Math.abs(hl[1]) > 1.8;
+        if (h > 0.085 && h < 0.172 && cd > 0.55 && cd < 4.2 && clearHide && grassAmountAt(x, z, h) < 0.1) found = true;
       }
       bPx[i] = x; bPy[i] = h; bPz[i] = z; bMudH[i] = h;
       bOx[i] = x; bOy[i] = h; bOz[i] = z;
@@ -2330,8 +2692,9 @@ function stepFlock(dt) {
       bPy[i] = bMudH[i];
       bOx[i] = bPx[i]; bOy[i] = bPy[i]; bOz[i] = bPz[i];
       bVx[i] = bVy[i] = bVz[i] = 0;
+      bBank[i] *= Math.max(0, 1 - dt * 4.5);
       const peck = Math.max(0, Math.sin(simTime * 3.1 + bSeed[i] * 40.0));
-      bPitchExtra[i] = 0.55 * Math.pow(peck, 4);
+      bPitchExtra[i] = 0.34 * Math.pow(peck, 4);
       // Lift from exposed mud as it wets
       const dep = waterDepthAt(bPx[i], bPz[i]);
       if (dep > 0.0075) {
@@ -2495,7 +2858,7 @@ function stepFlock(dt) {
     // Landing initiation on exposed drying mud during ebb
     if (bState[i] === 0 && tideRate < -0.0012 && bMerge[i] >= 1) {
       const hh = groundBedAt(bPx[i], bPz[i]);
-      if (hh > 0.05 && hh < 0.12 && bPy[i] - hh < 4.2 && waterDepthAt(bPx[i], bPz[i]) < 0.001 && rngFlock() < dt * 0.22) {
+      if (hh > 0.075 && hh < 0.168 && bPy[i] - hh < 4.2 && waterDepthAt(bPx[i], bPz[i]) < 0.001 && rngFlock() < dt * 0.22) {
         bState[i] = 2;
         bLandX[i] = bPx[i] + bVx[i] * 0.25; bLandZ[i] = bPz[i] + bVz[i] * 0.25;
       }
@@ -2523,13 +2886,14 @@ function updateBirdInstances(alpha) {
     _z0.normalize();
     _v0.crossVectors(_z0, _vf).normalize();
     // Bank around forward axis: U = U0*cos + Z0*sin
-    const cb = Math.cos(bBank[i]), sb = Math.sin(bBank[i]);
+    const bankEff = bBank[i] * (1 - smoothstep(0, 1, aGround[i]));
+    const cb = Math.cos(bankEff), sb = Math.sin(bankEff);
     _vu.copy(_v0).multiplyScalar(cb).addScaledVector(_z0, sb).normalize();
     // Pitch down for probing while grounded (rotate F and U about lateral Z = cross(F, U))
     if (bPitchExtra[i] > 0) {
       _vz.crossVectors(_vf, _vu).normalize();
-      _vf.applyAxisAngle(_vz, bPitchExtra[i]);
-      _vu.applyAxisAngle(_vz, bPitchExtra[i]);
+      _vf.applyAxisAngle(_vz, -bPitchExtra[i]);
+      _vu.applyAxisAngle(_vz, -bPitchExtra[i]);
     }
     _vz.crossVectors(_vf, _vu).normalize();
     _vu.crossVectors(_vz, _vf).normalize();
@@ -2550,7 +2914,7 @@ function updateBirdInstances(alpha) {
 /* =========================================================================
    Cinematic camera, damped manual orbit, UI, main loop, verification API
    ========================================================================= */
-for (const m of [wormCastMatRef, terrainMat, birdMat, wovenWallMat, wovenRoofMat, timberMat, darkSlotMat, stakeMat, barnacleMat, pocketWaterMat, plinthMat]) addReflectionClip(m);
+for (const m of [wormCastMatRef, terrainMat, birdMat, wovenWallMat, wovenRoofMat, timberMat, thatchRollMat, darkSlotMat, stakeMat, barnacleMat, pocketWaterMat, plinthMat]) addReflectionClip(m);
 
 const CAM_TARGET = new THREE.Vector3(0, -2.0, 0);
 const CAM_R = 56;
@@ -2762,7 +3126,7 @@ function renderFrame(alpha) {
 
   // Light DOM updates
   tideLabel.textContent = tideRate >= 0 ? 'Flooding' : 'Ebbing';
-  tideFill.style.width = `${clamp(((tideNow - 0.03) / 0.116) * 100, 4, 100).toFixed(1)}%`;
+  tideFill.style.width = `${clamp(((tideNow - 0.048) / 0.104) * 100, 4, 100).toFixed(1)}%`;
 }
 
 let testMode = false;

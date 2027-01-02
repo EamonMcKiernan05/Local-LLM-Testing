@@ -901,13 +901,12 @@ for (const px of postXs) {
   boardwalk.add(beam);
 }
 // Broken handrail post rising above right deck — perch for the lost red glove
-const GLOVE_POST_POS = new THREE.Vector3(3.55, 2.88, DECK_Z - 1.05);
+const GLOVE_POST_POS = new THREE.Vector3(4.0, 2.88, DECK_Z + 1.08);
 {
-  const bed = terrainHeight(GLOVE_POST_POS.x, GLOVE_POST_POS.z) - 0.25;
-  const h = GLOVE_POST_POS.y - bed;
+  const baseY = DECK_Y - 0.005; // rests squarely on top of the front plank above its support post
+  const h = GLOVE_POST_POS.y - baseY;
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, h, 0.22), [woodSideMat, woodSideMat, woodEndMat, woodEndMat, woodSideMat, woodSideMat]);
-  post.position.set(GLOVE_POST_POS.x, (GLOVE_POST_POS.y + bed) / 2, GLOVE_POST_POS.z);
-  post.rotation.z = -0.035;
+  post.position.set(GLOVE_POST_POS.x, (GLOVE_POST_POS.y + baseY) / 2, GLOVE_POST_POS.z);
   post.castShadow = true; post.receiveShadow = true;
   boardwalk.add(post);
 }
@@ -936,7 +935,7 @@ const dripPlankTip = new THREE.Vector3(1.52, 0.72, -0.28);
 
 // ---------- Lost red glove (anchored draped over broken post) ----------
 const glovePivot = new THREE.Group();
-glovePivot.position.set(GLOVE_POST_POS.x - 0.03, GLOVE_POST_POS.y + 0.02, GLOVE_POST_POS.z + 0.04);
+glovePivot.position.set(GLOVE_POST_POS.x, GLOVE_POST_POS.y + 0.02, GLOVE_POST_POS.z + 0.06);
 boardwalk.add(glovePivot);
 glovePivot.scale.setScalar(1.36);
 {
@@ -967,8 +966,8 @@ glovePivot.scale.setScalar(1.36);
   glovePivot.add(bridge);
 
   const hang = new THREE.Group();
-  hang.position.set(0, 0.03, 0.17);
-  hang.userData.baseRot = new THREE.Euler(-0.40, -0.14, -0.14);
+  hang.position.set(0, 0.03, 0.16);
+  hang.userData.baseRot = new THREE.Euler(-0.46, -0.06, -0.08);
   hang.rotation.copy(hang.userData.baseRot);
   glovePivot.add(hang);
 
@@ -1439,12 +1438,12 @@ function createSkater(index) {
 
   // Six legs with parent-child segment objects + knee & hip joints
   const legDefs = [
-    { name: 'front', hx: 0.072, hz: 0.19, sideLat: 0.34, footZ: 0.44, L1: 0.34, L2: 0.38, r: 0.016 },
-    { name: 'front', hx: -0.072, hz: 0.19, sideLat: -0.34, footZ: 0.44, L1: 0.34, L2: 0.38, r: 0.016 },
-    { name: 'mid', hx: 0.088, hz: 0.05, sideLat: 0.78, footZ: 0.15, L1: 0.92, L2: 0.98, r: 0.023 },
-    { name: 'mid', hx: -0.088, hz: 0.05, sideLat: -0.78, footZ: 0.15, L1: 0.92, L2: 0.98, r: 0.023 },
-    { name: 'hind', hx: 0.072, hz: -0.15, sideLat: 0.88, footZ: -1.05, L1: 0.98, L2: 1.06, r: 0.018 },
-    { name: 'hind', hx: -0.072, hz: -0.15, sideLat: -0.88, footZ: -1.05, L1: 0.98, L2: 1.06, r: 0.018 }
+    { name: 'front', hx: 0.072, hz: 0.19, sideLat: 0.40, footZ: 0.34, L1: 0.22, L2: 0.23, r: 0.016 },
+    { name: 'front', hx: -0.072, hz: 0.19, sideLat: -0.40, footZ: 0.34, L1: 0.22, L2: 0.23, r: 0.016 },
+    { name: 'mid', hx: 0.088, hz: 0.05, sideLat: 0.68, footZ: 0.24, L1: 0.40, L2: 0.42, r: 0.021 },
+    { name: 'mid', hx: -0.088, hz: 0.05, sideLat: -0.68, footZ: 0.24, L1: 0.40, L2: 0.42, r: 0.021 },
+    { name: 'hind', hx: 0.072, hz: -0.15, sideLat: 0.70, footZ: -0.82, L1: 0.50, L2: 0.55, r: 0.017 },
+    { name: 'hind', hx: -0.072, hz: -0.15, sideLat: -0.70, footZ: -0.82, L1: 0.50, L2: 0.55, r: 0.017 }
   ];
   const legs = legDefs.map((d, li) => {
     const femur = new THREE.Mesh(unitCyl, skaterLegMat);
@@ -1748,75 +1747,69 @@ function stepPhysics(dt) {
     const bodyQuat = sk.bodyRig.getWorldQuaternion(new THREE.Quaternion());
     const invQuat = bodyQuat.clone().invert();
 
-    // Gait transitions for middle legs (foot planted at wrap & during power stroke)
-    if (sk.phase < prevPhase) {
-      // Wrapped to 0: middle feet remain planted from recovery; ensure plantPos is current foot
-      for (const li of [2, 3]) { sk.legs[li].plantPos.copy(sk.legs[li].footWorld); sk.legs[li].plantPos.y = 0; }
-      sk.strokeCount++;
-    }
-    for (const li of [2, 3]) {
-      const leg = sk.legs[li];
-      if (prevPhase < 0.30 && sk.phase >= 0.30) {
-        leg.fromPos.copy(leg.footWorld);
-        // Next plant target ahead along path tangent
-        const ahead = loopPoseAt(sk.s + sk.speed * sk.period * 0.62, sk.lane);
-        const nx = -ahead.tan.z, nz = ahead.tan.x;
-        leg.toPos.set(ahead.p.x + nx * leg.sideLat * SKATER_SCALE, 0, ahead.p.z + nz * leg.sideLat * SKATER_SCALE);
-      } else if (prevPhase < 0.60 && sk.phase >= 0.60) {
-        leg.plantPos.copy(leg.toPos); leg.plantPos.y = 0;
-      }
-    }
-
+    // Fixed-length six-leg rig: foot targets move in a compact body-local gait envelope, bones never stretch
     for (const leg of sk.legs) {
-      const hipLocal = new THREE.Vector3(leg.hx, -0.015, leg.hz);
-      const hipWorld = hipLocal.applyMatrix4(sk.bodyRig.matrixWorld);
-      let foot = new THREE.Vector3();
+      const H = new THREE.Vector3(leg.hx, -0.015, leg.hz);
+      const T = new THREE.Vector3();
+      let liftLocal = 0;
       if (leg.name === 'mid') {
         const ph = sk.phase;
+        leg.radius = 0.068;
         if (ph < 0.30) {
-          foot.copy(leg.plantPos);
-          foot.y = waterHeightCPU(foot.x, foot.z, simTime);
+          // Power stroke: tarsi sweep backward relative body (never ahead of hip line by much)
+          const u = ph / 0.30, e = u * u * (3 - 2 * u);
+          T.set(leg.sideLat * (1 + 0.04 * Math.sin(Math.PI * u)), 0, lerp(0.24, -0.36, e));
           leg.touching = true;
-          leg.strength = smoothstep(0.0, 0.035, ph) * 1.0 + 0.15;
-          leg.strength = clamp(leg.strength, 0, 1);
+          leg.strength = smoothstep(0.0, 0.03, ph) * (1 - smoothstep(0.28, 0.30, ph));
         } else if (ph < 0.60) {
-          const u = (ph - 0.30) / 0.30;
-          const e = u * u * (3 - 2 * u);
-          foot.lerpVectors(leg.fromPos, leg.toPos, e);
-          foot.y = lerp(waterHeightCPU(leg.fromPos.x, leg.fromPos.z, simTime), waterHeightCPU(leg.toPos.x, leg.toPos.z, simTime), e) + Math.sin(Math.PI * u) * 0.085;
+          // Recovery swing forward, clear of water -> zero dimple
+          const u = (ph - 0.30) / 0.30, e = u * u * (3 - 2 * u);
+          T.set(leg.sideLat, 0, lerp(-0.36, 0.24, e));
+          liftLocal = Math.sin(Math.PI * u) * 0.10;
           leg.touching = false;
-          leg.strength = 0; // dimples ONLY at touching feet
+          leg.strength = 0;
         } else {
-          foot.copy(leg.plantPos);
-          foot.y = waterHeightCPU(foot.x, foot.z, simTime);
+          // Coast phase: legs held steady beside body while animal glides
+          T.set(leg.sideLat, 0, 0.24);
           leg.touching = true;
-          leg.strength = smoothstep(0.60, 0.64, ph);
+          leg.strength = smoothstep(0.60, 0.635, ph);
         }
       } else if (leg.name === 'front') {
-        const sway = Math.sin(simTime * 2.4 + sk.index + leg.index) * 0.035;
-        foot = localToWorldSkater(sk, new THREE.Vector3(leg.sideLat + sway, -0.045, leg.footZ + Math.cos(simTime * 1.7 + sk.index) * 0.03));
-        foot.y = waterHeightCPU(foot.x, foot.z, simTime);
+        const sway = Math.sin(simTime * 2.4 + sk.index + leg.index) * 0.022;
+        T.set(leg.sideLat + sway, 0, leg.footZ + Math.cos(simTime * 1.7 + sk.index) * 0.02);
         leg.touching = true; leg.strength = 0.62; leg.radius = 0.042;
       } else {
-        // Hind legs trail and steer: sweep laterally opposite turn and continuously touch
-        const steer = clamp(dy / Math.max(dt, 1e-4), -2.5, 2.5) * 0.06 + Math.sin(simTime * 1.5 + sk.index) * 0.06;
-        foot = localToWorldSkater(sk, new THREE.Vector3(leg.sideLat + Math.sign(leg.sideLat) * steer * 1.6, -0.045, leg.footZ + steer * 1.3));
-        foot.y = waterHeightCPU(foot.x, foot.z, simTime);
+        // Hind legs trail well behind body and steer with bounded angles
+        const steer = clamp(dy / Math.max(dt, 1e-4), -2.5, 2.5) * 0.04 + Math.sin(simTime * 1.5 + sk.index) * 0.035;
+        T.set(leg.sideLat * (1 + steer * 0.35), 0, leg.footZ + steer * 0.55);
         leg.touching = true; leg.strength = 0.9; leg.radius = 0.064;
       }
+
+      // Place foot target at exact local water surface height (+ recovery lift when not touching)
+      const approxWorld = sk.bodyRig.localToWorld(new THREE.Vector3(T.x, -0.05, T.z));
+      const wy = waterHeightCPU(approxWorld.x, approxWorld.z, simTime);
+      T.y = (wy - sk.pos.y) / SKATER_SCALE + liftLocal;
+
+      // Exact two-bone IK with constant L1 and L2: endpoints H->K (L1) and K->T (L2)
+      const F = T.clone();
+      const HT = F.clone().sub(H);
+      const d = clamp(HT.length(), Math.abs(leg.L1 - leg.L2) + 0.01, (leg.L1 + leg.L2) - 0.01);
+      const dir = HT.normalize();
+      // Knee bends laterally outward & slightly up like a real surface skater (low silhouette)
+      const bend = new THREE.Vector3(Math.sign(leg.sideLat) * 0.88, 0.34, leg.name === 'hind' ? -0.18 : 0.06);
+      bend.sub(dir.clone().multiplyScalar(bend.dot(dir))).normalize();
+      const cosA = clamp((leg.L1 * leg.L1 + d * d - leg.L2 * leg.L2) / (2 * leg.L1 * d), -1, 1);
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+      const K = H.clone().addScaledVector(dir, leg.L1 * cosA).addScaledVector(bend, leg.L1 * sinA);
+
+      // Segment mesh scale Y is ALWAYS the fixed bone length (world length = fixedLen * SKATER_SCALE)
+      alignSegment(leg.femur, H, K, leg.r); leg.femur.scale.y = leg.L1;
+      alignSegment(leg.tibia, K, F, leg.r * 0.74); leg.tibia.scale.y = leg.L2;
+      leg.hipBall.position.copy(H); leg.kneeBall.position.copy(K); leg.footBall.position.copy(F);
+
+      // Exact world contact point of the tarsus for dimples & capillary waves
+      const foot = sk.bodyRig.localToWorld(F.clone());
       leg.footWorld.copy(foot);
-      // Visual leg endpoints parented to bodyRig: low graceful knee just above meniscus
-      {
-        const toL = (w) => sk.bodyRig.worldToLocal(w.clone());
-        const H = toL(hipWorld), F = toL(foot);
-        const K = new THREE.Vector3().lerpVectors(H, F, 0.44);
-        K.x += Math.sign(leg.sideLat) * (leg.name === 'front' ? 0.03 : 0.085);
-        K.y = leg.name === 'front' ? 0.075 : 0.115;
-        alignSegment(leg.femur, H, K, leg.r);
-        alignSegment(leg.tibia, K, F, leg.r * 0.74);
-        leg.hipBall.position.copy(H); leg.kneeBall.position.copy(K);
-      }
-      leg.footBall.position.copy(sk.bodyRig.worldToLocal(foot.clone()));
 
       // Emit capillary waves along real path of contacting feet while sliding/stroking
       if (leg.touching) {
@@ -1857,7 +1850,7 @@ function stepPhysics(dt) {
         sk.startle = 1.0;
         sk.startleSide = (sk.pos.x - imp.x) >= 0 ? 1 : -1;
         // Immediate burst into power stroke from current foot plants
-        sk.phase = Math.min(sk.phase, 0.06);
+        // Keep phase continuous: cadence & speed adjust without snapping leg pose
         sk.speed = Math.max(sk.speed, 1.45);
         dripState.reactions.push({ index: sk.index, time: simTime, delay: simTime - imp.tImpact, dist });
         if (sk.index === imp.nearest) {
@@ -2161,6 +2154,31 @@ window.__pond = {
       rushCount: rushClumps.length,
       nearRushTilt: (() => { const rc = rushClumps.find(r => r.nearCohort); return rc ? { x: rc.sway.rotation.x, z: rc.sway.rotation.z } : null; })()
     };
+  },
+  legBoneLengths() {
+    const v = new THREE.Vector3();
+    const out = [];
+    for (const sk of skaters) for (const l of sk.legs) {
+      out.push(l.femur.getWorldScale(v.clone()).y, l.tibia.getWorldScale(v.clone()).y);
+    }
+    return out;
+  },
+  gloveClearance() {
+    scene.updateMatrixWorld(true);
+    let minYOverall = Infinity, minYOverDeck = Infinity, minZBelowDeckTop = Infinity;
+    glovePivot.traverse(o => {
+      if (!o.isMesh) return;
+      const p = o.geometry.attributes.position, v = new THREE.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+        if (v.y < minYOverall) minYOverall = v.y;
+        if (v.z < -0.24 && v.z > -3.5) {
+          if (v.y < minYOverDeck) minYOverDeck = v.y;
+          if (v.y < DECK_Y) minZBelowDeckTop = Math.min(minZBelowDeckTop, v.z);
+        }
+      }
+    });
+    return { minYOverall, minYOverDeck, deckY: DECK_Y, gloveMeshesBelowDeckOverFootprint: minZBelowDeckTop < -0.24 };
   },
   footDimpleAt(i, x, z) {
     const f = footUniforms[i];
